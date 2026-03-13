@@ -1,21 +1,17 @@
 CREATE TABLE IF NOT EXISTS communication_receiver_options (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    receiver_name VARCHAR(100) NOT NULL UNIQUE,
-    is_active TINYINT(1) DEFAULT 1,
-    sort_order INT DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    receiver_name VARCHAR(100) NOT NULL UNIQUE
 );
 
 -- Insert default options (your current hardcoded list)
-INSERT INTO communication_receiver_options (receiver_name, sort_order) VALUES
-('DAACO, D.', 1),
-('VIARINO, A.', 2),
-('PAHAYAHAY, K.', 3),
-('ALICABA, E.', 4),
-('LOZANO, G.', 5),
-('PENAFLOR, E.', 6),
-('SORIMA, Q.', 7),
-('LADRERA, F.', 8),
-('GARCIA, V.', 9),
-('TAN, J.', 10);
+INSERT INTO communication_receiver_options (receiver_name) VALUES
+('DAACO, D.'),
+('VIARINO, A.'),
+('PAHAYAHAY, K.'),
+('ALICABA, E.'),
+('LOZANO, G.'),
+('PENAFLOR, E.'),
+('SORIMA, Q.'),
+('LADRERA, F.'),
+('GARCIA, V.'),
+('TAN, J.');

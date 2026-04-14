@@ -57,6 +57,23 @@ require base_path('views/user/executive-orders/styles.php');
           <i class="fas fa-plus"></i>
           <span>Create new executive order</span>
         </button>
+        <!-- Export Dropdown -->
+        <div class="export-dropdown-container">
+          <div class="dropdown export-dropdown">
+            <button class="btn btn-export btn-sm dropdown-toggle" type="button" id="exportDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+              <i class="fas fa-file-export"></i>
+              <span>EXPORT</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-right" aria-labelledby="exportDropdown">
+              <a class="dropdown-item export-option" href="#" data-type="pdf">
+                <i class="fas fa-file-pdf text-danger mr-2"></i>PDF
+              </a>
+              <a class="dropdown-item export-option" href="#" data-type="excel">
+                <i class="fas fa-file-excel text-success mr-2"></i>EXCEL
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -87,9 +104,14 @@ require base_path('views/user/executive-orders/styles.php');
             $rowClass = $isDeleted ? 'deleted-row' : '';
             ?>
             <tr class="<?php echo $rowClass; ?> table-fade-in"
+              data-id="<?php echo $item['id']; ?>"
               data-file="<?php echo !empty($item['document_file']) ? '/uploads/executive_orders/' . htmlspecialchars($item['document_file']) : ''; ?>"
               data-deleted="<?php echo $isDeleted ? '1' : '0'; ?>"
-              data-comment="<?php echo htmlspecialchars($item['comment'] ?? ''); ?>">
+              data-comment="<?php echo htmlspecialchars($item['comment'] ?? ''); ?>"
+              data-order-number="<?php echo htmlspecialchars($item['order_number']); ?>"
+              data-particular="<?php echo htmlspecialchars($item['particular']); ?>"
+              data-date-signed="<?php echo htmlspecialchars($item['date_signed'] ?? ''); ?>"
+              data-action-taken="<?php echo htmlspecialchars($item['action_taken'] ?? ''); ?>">
               <td>
                 <?php echo htmlspecialchars($item['order_number']); ?>
               </td>
@@ -228,7 +250,7 @@ require base_path('views/user/executive-orders/styles.php');
                 placeholder="Enter additional comments (optional)"></textarea>
             </div>
 
-            <!-- Fifith Row: FILE UPLOAD -->
+            <!-- Fifth Row: FILE UPLOAD -->
             <div class="form-group">
               <label for="fileUpload">File Upload</label>
               <div class="custom-file">

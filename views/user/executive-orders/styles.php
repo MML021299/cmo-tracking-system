@@ -1589,4 +1589,130 @@
     font-size: 1rem;
     color: #495057;
   }
+
+  /* Export Dropdown Container and Styling */
+  .export-dropdown-container {
+    position: relative;
+    display: inline-block;
+  }
+
+  .export-dropdown {
+    display: inline-block;
+  }
+
+  .btn-export {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s ease;
+    padding: 6px 12px;
+    font-size: 0.875rem;
+    height: 32px;
+    border-radius: 4px;
+  }
+
+  .btn-export:hover {
+    background-color: #c82333;
+    border-color: #bd2130;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+  }
+
+  .btn-export:disabled {
+    opacity: 0.65;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .export-dropdown .dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: auto;
+    right: 0;
+    min-width: 120px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 4px;
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.175);
+    padding: 5px 0;
+    margin-top: 2px;
+    z-index: 1000;
+    display: none;
+    animation: fadeIn 0.15s ease-out;
+  }
+
+  .export-dropdown .dropdown-menu.show {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(-5px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .export-dropdown .dropdown-item {
+    padding: 8px 15px;
+    font-size: 0.875rem;
+    color: #495057;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    clear: both;
+    white-space: nowrap;
+    background-color: transparent;
+    border: 0;
+    width: 100%;
+  }
+
+  .export-dropdown .dropdown-item:hover {
+    background-color: #f8f9fa;
+    color: #212529;
+    text-decoration: none;
+  }
+
+  .export-dropdown .dropdown-item i {
+    width: 20px;
+    text-align: center;
+  }
+
+  /* Mobile responsive for export dropdown */
+  @media (max-width: 768px) {
+    .export-dropdown-container {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .btn-export {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .export-dropdown .dropdown-menu {
+      position: absolute;
+      left: 0;
+      right: auto;
+      width: 100%;
+      margin-top: 2px;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .export-dropdown .dropdown-menu {
+      position: static !important;
+      transform: none !important;
+      width: 100%;
+      margin-top: 5px;
+      box-shadow: none;
+      border: 1px solid #dee2e6;
+    }
+  }
 </style>

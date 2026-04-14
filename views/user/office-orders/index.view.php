@@ -57,6 +57,23 @@ require base_path('views/user/office-orders/styles.php');
           <i class="fas fa-plus"></i>
           <span>Create new office order</span>
         </button>
+        <!-- Export Dropdown -->
+        <div class="export-dropdown-container">
+          <div class="dropdown export-dropdown">
+            <button class="btn btn-export btn-sm dropdown-toggle" type="button" id="exportDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+              <i class="fas fa-file-export"></i>
+              <span>EXPORT</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-right" aria-labelledby="exportDropdown">
+              <a class="dropdown-item export-option" href="#" data-type="pdf">
+                <i class="fas fa-file-pdf text-danger mr-2"></i>PDF
+              </a>
+              <a class="dropdown-item export-option" href="#" data-type="excel">
+                <i class="fas fa-file-excel text-success mr-2"></i>EXCEL
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -87,9 +104,14 @@ require base_path('views/user/office-orders/styles.php');
             $rowClass = $isDeleted ? 'deleted-row' : '';
             ?>
             <tr class="<?php echo $rowClass; ?> table-fade-in"
+              data-id="<?php echo $item['id']; ?>"
               data-file="<?php echo !empty($item['document_file']) ? '/uploads/office_orders/' . htmlspecialchars($item['document_file']) : ''; ?>"
               data-deleted="<?php echo $isDeleted ? '1' : '0'; ?>"
-              data-comment="<?php echo htmlspecialchars($item['comment'] ?? ''); ?>">
+              data-comment="<?php echo htmlspecialchars($item['comment'] ?? ''); ?>"
+              data-order-number="<?php echo htmlspecialchars($item['order_number']); ?>"
+              data-office="<?php echo htmlspecialchars($item['office'] ?? 'N/A'); ?>"
+              data-particular="<?php echo htmlspecialchars($item['particular']); ?>"
+              data-date-signed="<?php echo htmlspecialchars($item['date_signed'] ?? 'N/A'); ?>">
               <td>
                 <?php echo htmlspecialchars($item['order_number']); ?>
               </td>
@@ -518,7 +540,6 @@ require base_path('views/user/office-orders/styles.php');
         </div>
         <div class="modal-footer">
           <div class="w-100 d-flex flex-column flex-md-row justify-content-between gap-3">
-            <!-- Increased gap from gap-2 to gap-3 -->
             <button
               type="button"
               class="btn btn-outline-secondary btn-cancel flex-fill"

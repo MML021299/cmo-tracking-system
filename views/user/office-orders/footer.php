@@ -1,3 +1,8 @@
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.min.js"></script>
+
 <script>
   // Toast notification function
   function showToast(type, message) {
@@ -52,6 +57,366 @@
     }, 300);
   }
 
+  // Function to get all current table data for export
+  function getAllTableDataForExport() {
+    const allRows = [];
+
+    if (window.officeOrdersTable) {
+      const table = window.officeOrdersTable;
+
+      // Temporarily show all records
+      const originalPageLen = table.page.len();
+      const currentPage = table.page();
+      const currentSearch = table.search();
+
+      // Show all records
+      table.page.len(-1).draw();
+
+      // Get all rows
+      table.rows({
+        search: 'applied'
+      }).every(function() {
+        const node = this.node();
+        const $row = $(node);
+
+        // Get row data from cells or data attributes
+        const rowData = [];
+
+        // Order No.
+        let orderNo = $row.find('td:first-child').text().trim();
+        rowData.push(orderNo || '-');
+
+        // Office
+        let office = $row.find('td:nth-child(2)').text().trim();
+        rowData.push(office || '-');
+
+        // Particular(s)
+        let particular = $row.find('td:nth-child(3)').text().trim();
+        rowData.push(particular || '-');
+
+        // Date Signed
+        let dateSigned = $row.find('td:nth-child(4)').text().trim();
+        rowData.push(dateSigned || '-');
+
+        // Comment (from data attribute)
+        let comment = $row.data('comment') || '';
+        rowData.push(comment || '-');
+
+        allRows.push(rowData);
+      });
+
+      // Restore original pagination
+      table.page.len(originalPageLen).page(currentPage).search(currentSearch).draw();
+    }
+
+    return allRows;
+  }
+
+  // Export to PDF function
+  function exportToPDF() {
+    // Show loading state
+    const exportBtn = $("#exportDropdown");
+    const originalHtml = exportBtn.html();
+    exportBtn.html('<i class="fas fa-spinner fa-spin"></i> Generating PDF...');
+    exportBtn.prop("disabled", true);
+
+    try {
+      // Get ALL rows from the table
+      const allRows = getAllTableDataForExport();
+
+      console.log("Total rows for PDF:", allRows.length);
+
+      if (allRows.length === 0) {
+        showToast('warning', 'No data to export.');
+        exportBtn.html(originalHtml);
+        exportBtn.prop("disabled", false);
+        return;
+      }
+
+      // Define headers
+      const headers = [
+        "ORDER NO.",
+        "OFFICE",
+        "PARTICULAR(S)",
+        "DATE SIGNED",
+        "COMMENT"
+      ];
+
+      // Format headers for PDF
+      const formattedHeaders = headers.map(header => ({
+        text: header,
+        style: "tableHeader",
+        alignment: "center",
+        bold: true,
+        fontSize: 8
+      }));
+
+      // Build table body
+      const tableBody = [formattedHeaders];
+
+      // Add all rows
+      allRows.forEach((row, index) => {
+        const rowCells = row.map((cell, cellIndex) => {
+          return {
+            text: cell,
+            fontSize: 7,
+            margin: [2, 2, 2, 2]
+          };
+        });
+        tableBody.push(rowCells);
+      });
+
+      // Define column widths
+      const columnWidths = [
+        '12%', // ORDER NO.
+        '15%', // OFFICE
+        '35%', // PARTICULAR(S)
+        '12%', // DATE SIGNED
+        '26%' // COMMENT
+      ];
+
+      // Create PDF document definition
+      const docDefinition = {
+        pageSize: "A4",
+        pageOrientation: "landscape",
+        pageMargins: [40, 60, 40, 60],
+        header: {
+          text: "OFFICE OF THE CITY MAYOR - TRACKING OFFICE\nOFFICE ORDERS RECORDS",
+          style: "header",
+          alignment: "center",
+          margin: [0, 20, 0, 10],
+        },
+        content: [{
+          table: {
+            headerRows: 1,
+            widths: columnWidths,
+            body: tableBody,
+          },
+          layout: {
+            hLineWidth: function(i, node) {
+              return i === 0 || i === 1 || i === node.table.body.length ? 0.5 : 0.3;
+            },
+            vLineWidth: function(i, node) {
+              return 0.3;
+            },
+            hLineColor: function(i, node) {
+              return i === 0 || i === 1 ? "#2c80ff" : "#dddddd";
+            },
+            vLineColor: function() {
+              return "#dddddd";
+            },
+            fillColor: function(rowIndex, node, colIndex) {
+              if (rowIndex === 0) return "#2c80ff";
+              return null;
+            },
+            paddingLeft: function(i, node) {
+              return 2;
+            },
+            paddingRight: function(i, node) {
+              return 2;
+            },
+            paddingTop: function(i, node) {
+              return 2;
+            },
+            paddingBottom: function(i, node) {
+              return 2;
+            }
+          },
+        }],
+        styles: {
+          header: {
+            fontSize: 10,
+            bold: true,
+            color: "#2c80ff",
+            margin: [0, 0, 0, 5],
+          },
+          tableHeader: {
+            fontSize: 8,
+            color: "white",
+            fillColor: "#2c80ff",
+          },
+        },
+        defaultStyle: {
+          fontSize: 7,
+          margin: [0, 1, 0, 1],
+        },
+      };
+
+      // Generate and download PDF
+      pdfMake.createPdf(docDefinition).download(`office_orders_${new Date().toISOString().split("T")[0]}.pdf`);
+
+      showToast('success', 'PDF file generated successfully!');
+
+    } catch (error) {
+      console.error("PDF generation error:", error);
+      showToast('error', 'Failed to generate PDF. Please try again.');
+    } finally {
+      // Reset button after delay
+      setTimeout(function() {
+        const exportBtn = $("#exportDropdown");
+        exportBtn.html(originalHtml);
+        exportBtn.prop("disabled", false);
+      }, 2000);
+    }
+  }
+
+  // Export to Excel function
+  function exportToExcel() {
+    // Show loading state
+    const exportBtn = $("#exportDropdown");
+    const originalHtml = exportBtn.html();
+    exportBtn.html('<i class="fas fa-spinner fa-spin"></i> Generating Excel...');
+    exportBtn.prop("disabled", true);
+
+    try {
+      // Get ALL rows from the table
+      const allRows = getAllTableDataForExport();
+
+      // Add headers
+      const headers = [
+        "ORDER NO.",
+        "OFFICE",
+        "PARTICULAR(S)",
+        "DATE SIGNED",
+        "COMMENT"
+      ];
+
+      // Prepare data for Excel (headers + rows)
+      const excelData = [headers, ...allRows];
+
+      console.log("Total rows for Excel:", allRows.length);
+
+      if (allRows.length === 0) {
+        showToast('warning', 'No data to export.');
+        exportBtn.html(originalHtml);
+        exportBtn.prop("disabled", false);
+        return;
+      }
+
+      // Create worksheet
+      const ws = XLSX.utils.aoa_to_sheet(excelData);
+
+      // Style the worksheet - set column widths
+      const wscols = [{
+          wch: 15
+        }, // ORDER NO.
+        {
+          wch: 25
+        }, // OFFICE
+        {
+          wch: 50
+        }, // PARTICULAR(S)
+        {
+          wch: 15
+        }, // DATE SIGNED
+        {
+          wch: 40
+        } // COMMENT
+      ];
+
+      ws['!cols'] = wscols;
+
+      // Create workbook
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Office Orders");
+
+      // Generate Excel file
+      const wbout = XLSX.write(wb, {
+        bookType: 'xlsx',
+        type: 'binary'
+      });
+
+      // Convert to Blob and save
+      function s2ab(s) {
+        const buf = new ArrayBuffer(s.length);
+        const view = new Uint8Array(buf);
+        for (let i = 0; i < s.length; i++) view[i] = s.charCodeAt(i) & 0xFF;
+        return buf;
+      }
+
+      const blob = new Blob([s2ab(wbout)], {
+        type: "application/octet-stream"
+      });
+
+      // Download the file
+      const fileName = `office_orders_${new Date().toISOString().split("T")[0]}.xlsx`;
+      saveAs(blob, fileName);
+
+      showToast('success', 'Excel file generated successfully!');
+
+    } catch (error) {
+      console.error("Excel generation error:", error);
+      showToast('error', 'Failed to generate Excel file. Please try again.');
+    } finally {
+      // Reset button after delay
+      setTimeout(function() {
+        const exportBtn = $("#exportDropdown");
+        exportBtn.html(originalHtml);
+        exportBtn.prop("disabled", false);
+      }, 2000);
+    }
+  }
+
+  // Handle export dropdown clicks
+  $(document).on('click', '.export-option', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const exportType = $(this).data('type');
+
+    // Close the dropdown
+    $('.export-dropdown .dropdown-menu').removeClass('show');
+
+    if (exportType === 'pdf') {
+      exportToPDF();
+    } else if (exportType === 'excel') {
+      exportToExcel();
+    }
+  });
+
+  // Fix for Bootstrap dropdown positioning issue
+  $(document).ready(function() {
+    // Manually handle export dropdown to fix positioning
+    $('#exportDropdown').on('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const dropdown = $(this).closest('.export-dropdown');
+      const menu = dropdown.find('.dropdown-menu');
+
+      // Toggle the dropdown
+      if (menu.hasClass('show')) {
+        menu.removeClass('show');
+      } else {
+        // Close any other open dropdowns
+        $('.dropdown-menu').removeClass('show');
+
+        // Force position calculation before showing
+        setTimeout(() => {
+          // Show the dropdown
+          menu.addClass('show');
+
+          // Ensure it's positioned correctly
+          menu.css({
+            'position': 'absolute',
+            'top': '100%',
+            'right': '0',
+            'left': 'auto',
+            'transform': 'none',
+            'margin-top': '2px'
+          });
+        }, 10);
+      }
+    });
+
+    // Close dropdown when clicking outside
+    $(document).on('click', function(e) {
+      if (!$(e.target).closest('.export-dropdown').length) {
+        $('.export-dropdown .dropdown-menu').removeClass('show');
+      }
+    });
+  });
+
   // Function to update table with animation (Communication-style)
   function updateTableWithAnimation(newData, showDeleted) {
     const table = $('#officeOrdersTable').DataTable();
@@ -86,9 +451,14 @@
         // Create row HTML
         const rowHtml = `
           <tr class="${rowClass} table-fade-in"
+              data-id="${item.id}"
               data-file="${fileUrl}"
               data-deleted="${isDeleted ? '1' : '0'}"
               data-comment="${(item.comment || '').replace(/"/g, '&quot;')}"
+              data-order-number="${(item.order_number || '').replace(/"/g, '&quot;')}"
+              data-office="${(item.office || '').replace(/"/g, '&quot;')}"
+              data-particular="${(item.particular || '').replace(/"/g, '&quot;')}"
+              data-date-signed="${item.date_signed || ''}"
               style="animation-delay: ${index * 0.05}s">
             <td>
               ${item.order_number}

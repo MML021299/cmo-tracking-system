@@ -138,7 +138,7 @@
 
     // Create the new row HTML
     const newRow = `
-    <tr data-id="${newItemData.id}" data-deleted="${isDeleted}" class="table-fade-in">
+    <tr data-id="${newItemData.id}" data-deleted="${isDeleted}" data-particular="${newItemData.particular || ''}" class="table-fade-in">
       <td class="date-received">${newItemData.date_received || ''}</td>
       <td class="time-received">${newItemData.time_received || ''}</td>
       <td class="receiver">${newItemData.receiver || 'Received'}</td>
@@ -146,6 +146,7 @@
       <td class="document-type">${newItemData.document_type || ''}</td>
       <td class="office">${newItemData.office || ''}</td>
       <td class="particular">${newItemData.particular || ''}</td>
+      <td class="file-copy">${newItemData.file_copy == '1' ? 'YES' : 'NO'}</td>
       <td class="action-taken">${newItemData.action_taken || 'Pending'}</td>
       <td>
         <div class="doc-info-buttons">
@@ -354,6 +355,53 @@
     }, 200);
   }
 
+  // Function to open edit file copy modal
+  function openEditFileCopyModal(commId, currentValue) {
+    // Set values in the modal
+    $('#editFileCopyCommId').val(commId);
+    $('#editFileCopyValue').val(currentValue);
+
+    // Remove any validation classes
+    $('#editFileCopyValue').removeClass('is-invalid');
+
+    // Reset button state
+    const saveBtn = $('#saveFileCopyBtn');
+    saveBtn.removeClass("btn-loading");
+    saveBtn.prop("disabled", false);
+    saveBtn.find(".btn-text").show();
+    saveBtn.find(".spinner-border").hide();
+
+    // Show the modal
+    $('#editFileCopyModal').modal({
+      backdrop: "static",
+      keyboard: false,
+    });
+  }
+
+  // Function to close edit file copy modal
+  function closeEditFileCopyModal() {
+    const modal = $('#editFileCopyModal');
+    const backdrop = $('.modal-backdrop');
+
+    // Add closing animation
+    modal.addClass("closing");
+    backdrop.addClass("closing");
+
+    // Wait for animation to complete, then hide modal
+    setTimeout(() => {
+      modal.modal("hide");
+
+      // Remove closing classes after hiding
+      setTimeout(() => {
+        modal.removeClass("closing");
+        backdrop.removeClass("closing");
+
+        // Clear form
+        $('#editFileCopyForm')[0].reset();
+      }, 300);
+    }, 200);
+  }
+
   function updateTableRow(rowElement, updatedData) {
     // Update ONLY the Action Taken column
     const row = $(rowElement);
@@ -407,7 +455,7 @@
 
         // Create row HTML
         const rowHtml = `
-          <tr data-id="${item.id}" data-deleted="${item.is_deleted}" class="table-fade-in" style="animation-delay: ${index * 0.05}s">
+          <tr data-id="${item.id}" data-deleted="${item.is_deleted}" data-particular="${item.particular || ''}" class="table-fade-in" style="animation-delay: ${index * 0.05}s">
             <td class="date-received">${dateReceived}</td>
             <td class="time-received">${timeReceived}</td>
             <td class="receiver">${item.receiver || 'Received'}</td>
@@ -415,6 +463,7 @@
             <td class="document-type">${item.document_type || ''}</td>
             <td class="office">${item.office || ''}</td>
             <td class="particular">${item.particular || ''}</td>
+            <td class="file-copy">${item.file_copy == '1' ? 'YES' : 'NO'}</td>
             <td class="action-taken">${item.action_taken || 'Pending'}</td>
             <td>
               <div class="doc-info-buttons">
@@ -495,6 +544,7 @@
               document_type: row.querySelector('.document-type')?.textContent,
               office: row.querySelector('.office')?.textContent,
               particular: row.querySelector('.particular')?.textContent,
+              file_copy: row.querySelector('.file-copy')?.textContent === 'YES' ? '1' : '0',
               action_taken: row.querySelector('.action-taken')?.textContent,
               is_deleted: row.getAttribute('data-deleted')
             };
@@ -1999,6 +2049,152 @@
       openEditParticularModal(commId, currentParticular);
     });
 
+    // Handle file copy cell click in the table
+    $('#incomingCommunicationTable').on('click', '.file-copy', function() {
+      // Only allow editing if the row is not deleted
+      const row = $(this).closest('tr');
+      const isDeleted = row.data('deleted');
+
+      if (isDeleted == '1') {
+        return; // Don't allow editing deleted items
+      }
+
+      const commId = row.data('id');
+      const currentValue = $(this).text().trim() === 'YES' ? '1' : '0';
+
+      console.log("Opening edit file copy modal for commId:", commId, "current:", currentValue);
+
+      // Open edit modal
+      openEditFileCopyModal(commId, currentValue);
+    });
+
+    // Handle save file copy button click
+    $('#saveFileCopyBtn').on('click', function(e) {
+      e.preventDefault();
+
+      // Check if button is already disabled (prevent multiple submissions)
+      const saveBtn = $(this);
+      if (saveBtn.prop("disabled")) {
+        return;
+      }
+
+      const fileCopyValue = $('#editFileCopyValue').val();
+      const commId = $('#editFileCopyCommId').val();
+
+      console.log("Saving file copy - commId:", commId, "value:", fileCopyValue);
+
+      // Disable the button to prevent multiple clicks
+      saveBtn.addClass("btn-loading");
+      saveBtn.prop("disabled", true);
+      saveBtn.find(".btn-text").hide();
+      saveBtn.find(".spinner-border").show();
+
+      // Prepare data for AJAX request
+      const formData = {
+        id: commId,
+        commId: commId,
+        column: 'file_copy',
+        value: fileCopyValue
+      };
+
+      console.log("Sending formData:", formData);
+
+      // Send AJAX request to update file copy
+      $.ajax({
+        url: '/communication/edit-direct',
+        type: 'POST',
+        data: formData,
+        dataType: 'json',
+        success: function(response) {
+          console.log("Edit response:", response);
+          if (response.success) {
+            // Close modal
+            closeEditFileCopyModal();
+
+            // Show success message
+            showToast('success', 'File copy status updated successfully!');
+
+            // Update the table cell without reloading
+            const row = $(`tr[data-id="${commId}"]`);
+            if (row.length) {
+              // Add fade animation
+              const cell = row.find('.file-copy');
+              cell.addClass('updating');
+
+              // Update the text
+              const newText = fileCopyValue === '1' ? 'YES' : 'NO';
+              cell.text(newText);
+
+              // Remove animation class after delay
+              setTimeout(() => {
+                cell.removeClass('updating');
+              }, 300);
+
+              // If using DataTables, trigger update
+              if (window.communicationDataTable) {
+                window.communicationDataTable.draw(false);
+              }
+            }
+          } else {
+            showToast('error', 'Failed to update file copy status.');
+
+            // Reset button state - re-enable the button
+            saveBtn.removeClass("btn-loading");
+            saveBtn.prop("disabled", false);
+            saveBtn.find(".btn-text").show();
+            saveBtn.find(".spinner-border").hide();
+          }
+        },
+        error: function(xhr, status, error) {
+          console.error('Error updating file copy:', error, xhr.responseText);
+
+          // Parse error message
+          let errorMessage = 'Error updating file copy status. Please try again.';
+          try {
+            const response = JSON.parse(xhr.responseText);
+            if (response.error) {
+              errorMessage = response.error;
+            }
+          } catch (e) {
+            // If response is not JSON, use default message
+          }
+
+          showToast('error', errorMessage);
+
+          // Reset button state - re-enable the button
+          saveBtn.removeClass("btn-loading");
+          saveBtn.prop("disabled", false);
+          saveBtn.find(".btn-text").show();
+          saveBtn.find(".spinner-border").hide();
+        }
+      });
+    });
+
+    // Handle modal close button clicks for file copy modal
+    $('#editFileCopyModalCloseBtn').on('click', function(e) {
+      e.preventDefault();
+      closeEditFileCopyModal();
+    });
+
+    $('#editFileCopyCancelBtn').on('click', function(e) {
+      e.preventDefault();
+      closeEditFileCopyModal();
+    });
+
+    // Handle modal hidden event for file copy modal
+    $('#editFileCopyModal').on('hidden.bs.modal', function() {
+      // Remove closing classes if they exist
+      $(this).removeClass("closing");
+      $(".modal-backdrop").removeClass("closing");
+    });
+
+    // Handle modal shown event for file copy modal
+    $('#editFileCopyModal').on('show.bs.modal', function() {
+      // Remove closing classes if they exist
+      $(this).removeClass("closing");
+      $(".modal-backdrop").removeClass("closing");
+    });
+
     // Add hover effect to particular cells
     $('#incomingCommunicationTable').on('mouseenter', '.particular', function() {
       const row = $(this).closest('tr');
@@ -2008,6 +2204,18 @@
         $(this).addClass('editable-cell');
       }
     }).on('mouseleave', '.particular', function() {
+      $(this).removeClass('editable-cell');
+    });
+
+    // Add hover effect to file copy cells
+    $('#incomingCommunicationTable').on('mouseenter', '.file-copy', function() {
+      const row = $(this).closest('tr');
+      const isDeleted = row.data('deleted');
+
+      if (isDeleted != '1') {
+        $(this).addClass('editable-cell');
+      }
+    }).on('mouseleave', '.file-copy', function() {
       $(this).removeClass('editable-cell');
     });
 
@@ -2100,6 +2308,7 @@
       document: $("#documentType").val().toUpperCase(), // Backend expects 'document' not 'document_type'
       office: $("#office").val().toUpperCase(),
       particular: $("#particular").val().toUpperCase(),
+      file_copy: $("#fileCopy").val(),
       comment: $("#comment").val().toUpperCase(),
       action_taken: 'RECORDED', // Default action taken
 
@@ -2138,6 +2347,7 @@
             document_type: response.document || $("#documentType").val().toUpperCase(), // Map 'document' to 'document_type' for display
             office: response.office || $("#office").val().toUpperCase(),
             particular: response.particular || $("#particular").val().toUpperCase(),
+            file_copy: response.file_copy !== undefined ? response.file_copy : $("#fileCopy").val(),
             action_taken: response.action_taken || 'RECORDED',
             comment: response.comment || $("#comment").val().toUpperCase(),
             is_deleted: '0'
@@ -2656,9 +2866,9 @@
           // Get row data from cells
           const rowData = [];
           $row.find("td").each(function(index) {
-            if (index < 8) { // Only first 8 columns
+            if (index < 9) { // Only first 9 columns
               let cellContent = $(this).text().trim();
-              if (index === 7 && (!cellContent || cellContent === '')) {
+              if (index === 8 && (!cellContent || cellContent === '')) {
                 cellContent = 'Pending';
               }
               rowData.push(cellContent || '-');
@@ -2689,6 +2899,7 @@
                   history.document_type || '-',
                   history.office || '-',
                   history.particular || '-',
+                  '-', // File copy column for history (not applicable)
                   history.action_taken || '-'
                 ];
 
@@ -2724,6 +2935,7 @@
         "DOCUMENT TYPE",
         "OFFICE",
         "PARTICULAR",
+        "FILE COPY",
         "ACTION TAKEN"
       ];
 
@@ -2743,23 +2955,11 @@
       allRows.forEach((row, index) => {
         const isHistory = row.type === 'history';
         const rowCells = row.data.map((cell, cellIndex) => {
-          // if (isHistory) {
-          //   // Style history rows differently
-          //   return {
-          //     text: cell,
-          //     fontSize: 6,
-          //     margin: [2, 2, 2, 2],
-          //     italics: true,
-          //     color: '#6c757d'
-          //   };
-          // } else {
-            // Style main rows normally
-            return {
-              text: cell,
-              fontSize: 7,
-              margin: [2, 2, 2, 2]
-            };
-          // }
+          return {
+            text: cell,
+            fontSize: 7,
+            margin: [2, 2, 2, 2]
+          };
         });
 
         tableBody.push(rowCells);
@@ -2773,8 +2973,9 @@
         '12%', // REFERENCE CODE
         '12%', // DOCUMENT TYPE
         '12%', // OFFICE
-        '20%', // PARTICULAR
-        '12%' // ACTION TAKEN
+        '18%', // PARTICULAR
+        '6%', // FILE COPY
+        '8%' // ACTION TAKEN
       ];
 
       // Create PDF document definition
@@ -2809,11 +3010,6 @@
             },
             fillColor: function(rowIndex, node, colIndex) {
               if (rowIndex === 0) return "#2c80ff";
-
-              // Check if this is a history row (has italics)
-              if (tableBody[rowIndex] && tableBody[rowIndex][0] && tableBody[rowIndex][0].italics) {
-                return "#f8f9fa";
-              }
               return null;
             },
             paddingLeft: function(i, node) {
@@ -2852,9 +3048,6 @@
       // Generate and download PDF
       pdfMake.createPdf(docDefinition).download(`incoming_communication_${new Date().toISOString().split("T")[0]}.pdf`);
 
-      // Count history records
-      const historyCount = allRows.filter(row => row.type === 'history').length;
-      // showToast('success', `PDF generated successfully! (${allRows.length} rows including ${historyCount} history records)`);
       showToast('success', 'PDF file generated successfully!');
 
     } catch (error) {
@@ -2890,6 +3083,7 @@
         "DOCUMENT TYPE",
         "OFFICE",
         "PARTICULAR",
+        "FILE COPY",
         "ACTION TAKEN"
       ];
 
@@ -2920,9 +3114,9 @@
           // Get row data from cells
           const rowData = [];
           $row.find("td").each(function(index) {
-            if (index < 8) { // Only first 8 columns
+            if (index < 9) { // Only first 9 columns
               let cellContent = $(this).text().trim();
-              if (index === 7 && (!cellContent || cellContent === '')) {
+              if (index === 8 && (!cellContent || cellContent === '')) {
                 cellContent = 'Pending';
               }
               rowData.push(cellContent || '-');
@@ -2949,6 +3143,7 @@
                   history.document_type || '-',
                   history.office || '-',
                   history.particular || '-',
+                  '-', // File copy column for history (not applicable)
                   history.action_taken || '-'
                 ];
 
@@ -2997,6 +3192,9 @@
           wch: 35
         }, // PARTICULAR
         {
+          wch: 10
+        }, // FILE COPY
+        {
           wch: 30
         }, // ACTION TAKEN
       ];
@@ -3025,12 +3223,9 @@
         type: "application/octet-stream"
       });
 
-      // Download the file
-      const historyCount = allRows.filter((row, index) => index > 0 && row[6] && row[6].includes('Processing Time')).length;
       const fileName = `incoming_communication_${new Date().toISOString().split("T")[0]}.xlsx`;
       saveAs(blob, fileName);
 
-      // showToast('success', `Excel file generated successfully! (${allRows.length - 1} records including ${historyCount} history entries)`);
       showToast('success', 'Excel file generated successfully!');
 
     } catch (error) {
@@ -3149,7 +3344,7 @@
         },
         processing: true,
         columnDefs: [{
-            targets: [8, 9], // DOC INFO and Delete columns
+            targets: [9, 10], // DOC INFO and Delete columns
             orderable: false,
             searchable: false,
           },
@@ -3172,7 +3367,7 @@
             }
           },
           {
-            targets: [2, 3, 4, 5, 6, 7], // Other columns
+            targets: [2, 3, 4, 5, 6, 7, 8], // Other columns including FILE COPY
             orderable: false,
           },
         ],

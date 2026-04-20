@@ -2258,12 +2258,12 @@
 
   .table th:nth-child(5) {
     /* DOCUMENT TYPE */
-    min-width: 100px;
+    min-width: 80px;
   }
 
   .table th:nth-child(6) {
     /* OFFICE */
-    min-width: 120px;
+    min-width: 80px;
   }
 
   .table th:nth-child(7) {
@@ -2277,16 +2277,21 @@
   }
 
   .table th:nth-child(8) {
+    /* FILE COPY */
+    min-width: 60px;
+  }
+
+  .table th:nth-child(9) {
     /* ACTION TAKEN */
     min-width: 100px;
   }
 
-  .table th:nth-child(9) {
+  .table th:nth-child(10) {
     /* DOC INFO */
     min-width: 100px;
   }
 
-  .table th:nth-child(10) {
+  .table th:nth-child(11) {
     /* Delete button column */
     min-width: 40px;
   }

@@ -44,8 +44,8 @@ try {
 
   // Insert into communication table
   $db->query(
-    "INSERT INTO communication (date_created, receiver, reference_code, document_type, office, particular, action_taken, comment, user, user_id, is_deleted) 
-        VALUES (:date_created, :receiver, :reference_code, :document_type, :office, :particular, :action_taken, :comment, :user, :user_id, :is_deleted)",
+    "INSERT INTO communication (date_created, receiver, reference_code, document_type, office, particular, file_copy, action_taken, comment, user, user_id, is_deleted) 
+        VALUES (:date_created, :receiver, :reference_code, :document_type, :office, :particular, :file_copy, :action_taken, :comment, :user, :user_id, :is_deleted)",
     [
       'date_created' => $dateTime,
       'receiver' => strtoupper($_POST['received_by']),
@@ -53,6 +53,7 @@ try {
       'document_type' => strtoupper($_POST['document']),
       'office' => strtoupper($_POST['office']),
       'particular' => strtoupper($_POST['particular']),
+      'file_copy' => isset($_POST['file_copy']) ? (int)$_POST['file_copy'] : 0,
       'action_taken' => 'RECORDED',
       'comment' => strtoupper($_POST['comment'] ?? ''),
       'user' => $user_name,
@@ -87,7 +88,8 @@ try {
   echo json_encode([
     'success' => true,
     'message' => 'Item created successfully!',
-    'id' => $newId
+    'id' => $newId,
+    'file_copy' => isset($_POST['file_copy']) ? (int)$_POST['file_copy'] : 0
   ]);
 } catch (Exception $e) {
   // Log the error

@@ -81,6 +81,7 @@ require base_path('views/user/communication/styles.php');
             <th style="vertical-align: top !important;">DOCUMENT<br>TYPE</th>
             <th style="vertical-align: top !important;">OFFICE</th>
             <th style="vertical-align: top !important;">PARTICULAR</th>
+            <th style="vertical-align: top !important;">FILE<br>COPY</th>
             <th style="vertical-align: top !important;">ACTION<br>TAKEN</th>
             <th style="vertical-align: top !important;">DOC<br>INFO</th>
             <th style="vertical-align: top !important;"></th>
@@ -100,6 +101,7 @@ require base_path('views/user/communication/styles.php');
               <td class="document-type"><?php echo htmlspecialchars($item['document_type']); ?></td>
               <td class="office"><?php echo htmlspecialchars($item['office']); ?></td>
               <td class="particular"><?php echo htmlspecialchars($item['particular']); ?></td>
+              <td class="file-copy"><?php echo $item['file_copy'] ? 'YES' : 'NO'; ?></td>
               <td class="action-taken"><?php echo htmlspecialchars($item['action_taken'] ?? 'Pending'); ?></td>
               <td>
                 <div class="doc-info-buttons">
@@ -290,15 +292,31 @@ require base_path('views/user/communication/styles.php');
               </div>
             </div>
 
-            <div class="form-group">
-              <label for="comment">Comment</label>
-              <input
-                type="text"
-                class="form-control"
-                id="comment"
-                name="comment"
-                placeholder="Enter any comments (optional)" />
-              <small class="form-text text-muted">Optional: Add any additional comments or notes.</small>
+            <div class="form-row">
+              <div class="col-md-4 col-sm-12">
+                <div class="form-group">
+                  <label for="fileCopy">File Copy</label>
+                  <select class="form-control" id="fileCopy" name="file_copy">
+                    <option value="0">NO</option>
+                    <option value="1">YES</option>
+                  </select>
+                  <div class="invalid-feedback">
+                    Please select an option.
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-8 col-sm-12">
+                <div class="form-group">
+                  <label for="comment">Comment</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="comment"
+                    name="comment"
+                    placeholder="Enter any comments (optional)" />
+                  <small class="form-text text-muted">Optional: Add any additional comments or notes.</small>
+                </div>
+              </div>
             </div>
           </div>
           <div class="modal-footer">
@@ -784,6 +802,70 @@ require base_path('views/user/communication/styles.php');
             type="button"
             class="btn btn-primary"
             id="saveParticularBtn">
+            <span class="btn-text">
+              <i class="fas fa-save mr-1"></i> Save Changes
+            </span>
+            <span
+              class="spinner-border spinner-border-sm"
+              role="status"
+              aria-hidden="true"
+              style="display: none"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit File Copy Modal -->
+  <div
+    class="modal fade"
+    id="editFileCopyModal"
+    tabindex="-1"
+    role="dialog"
+    aria-labelledby="editFileCopyModalLabel"
+    aria-hidden="true"
+    data-backdrop="static"
+    data-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="editFileCopyModalLabel">
+            <i class="fas fa-copy mr-2"></i>Edit File Copy
+          </h5>
+          <button
+            type="button"
+            class="close"
+            id="editFileCopyModalCloseBtn"
+            aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <form id="editFileCopyForm">
+            <input type="hidden" id="editFileCopyCommId" name="commId" value="">
+
+            <div class="form-group">
+              <label for="editFileCopyValue" class="font-weight-bold">Item has file copy?</label>
+              <select class="form-control" id="editFileCopyValue" name="value">
+                <option value="0">NO</option>
+                <option value="1">YES</option>
+              </select>
+              <div class="invalid-feedback">Please select an option.</div>
+              <small class="form-text text-muted">Select whether this communication item has a file copy.</small>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            id="editFileCopyCancelBtn">
+            <i class="fas fa-times mr-1"></i> Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            id="saveFileCopyBtn">
             <span class="btn-text">
               <i class="fas fa-save mr-1"></i> Save Changes
             </span>

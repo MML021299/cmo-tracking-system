@@ -57,7 +57,7 @@ $value = $_POST['value'];
 $id = $_POST['id'];
 
 // If latest history is edited
-$allowed = ['particular'];
+$allowed = ['particular', 'file_copy'];
 
 if (!in_array($column, $allowed)) {
   die('Invalid column name');

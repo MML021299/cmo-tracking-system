@@ -2935,7 +2935,7 @@
         "DOCUMENT TYPE",
         "OFFICE",
         "PARTICULAR",
-        "FILE COPY",
+        "WITH FILE COPY",
         "ACTION TAKEN"
       ];
 
@@ -2984,7 +2984,7 @@
         pageOrientation: "landscape",
         pageMargins: [40, 60, 40, 60],
         header: {
-          text: "OFFICE OF THE CITY MAYOR - TRACKING OFFICE\nINCOMING COMMUNICATION RECORDS WITH HISTORY",
+          text: "OFFICE OF THE CITY MAYOR\nINCOMING COMMUNICATION RECORDS",
           style: "header",
           alignment: "center",
           margin: [0, 20, 0, 10],
@@ -3083,7 +3083,7 @@
         "DOCUMENT TYPE",
         "OFFICE",
         "PARTICULAR",
-        "FILE COPY",
+        "WITH FILE COPY",
         "ACTION TAKEN"
       ];
 

@@ -81,7 +81,7 @@ require base_path('views/user/communication/styles.php');
             <th style="vertical-align: top !important;">DOCUMENT<br>TYPE</th>
             <th style="vertical-align: top !important;">OFFICE</th>
             <th style="vertical-align: top !important;">PARTICULAR</th>
-            <th style="vertical-align: top !important;">FILE<br>COPY</th>
+            <th style="vertical-align: top !important;">WITH FILE<br>COPY</th>
             <th style="vertical-align: top !important;">ACTION<br>TAKEN</th>
             <th style="vertical-align: top !important;">DOC<br>INFO</th>
             <th style="vertical-align: top !important;"></th>
@@ -292,31 +292,15 @@ require base_path('views/user/communication/styles.php');
               </div>
             </div>
 
-            <div class="form-row">
-              <div class="col-md-4 col-sm-12">
-                <div class="form-group">
-                  <label for="fileCopy">File Copy</label>
-                  <select class="form-control" id="fileCopy" name="file_copy">
-                    <option value="0">NO</option>
-                    <option value="1">YES</option>
-                  </select>
-                  <div class="invalid-feedback">
-                    Please select an option.
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-8 col-sm-12">
-                <div class="form-group">
-                  <label for="comment">Comment</label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    id="comment"
-                    name="comment"
-                    placeholder="Enter any comments (optional)" />
-                  <small class="form-text text-muted">Optional: Add any additional comments or notes.</small>
-                </div>
-              </div>
+            <div class="form-group">
+              <label for="comment">Comment</label>
+              <input
+                type="text"
+                class="form-control"
+                id="comment"
+                name="comment"
+                placeholder="Enter any comments (optional)" />
+              <small class="form-text text-muted">Optional: Add any additional comments or notes.</small>
             </div>
           </div>
           <div class="modal-footer">

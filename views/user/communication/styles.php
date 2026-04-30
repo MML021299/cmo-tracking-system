@@ -275,7 +275,8 @@
     border-bottom: 2px solid rgba(255, 255, 255, 0.3);
   }
 
-  #incomingCommunicationTable_info, #incomingCommunicationTable_paginate {
+  #incomingCommunicationTable_info,
+  #incomingCommunicationTable_paginate {
     display: none;
   }
 
@@ -378,10 +379,6 @@
     opacity: 0.65;
     transform: none;
     box-shadow: none;
-  }
-
-  .btn-export .dropdown-toggle::after {
-    margin-left: 4px;
   }
 
   .export-dropdown .dropdown-menu {
@@ -2345,5 +2342,61 @@
     z-index: 100;
     border-radius: 8px;
     display: none;
+  }
+
+  /* Export Modal Styles */
+  #exportModal .modal-dialog {
+    max-width: 450px;
+  }
+
+  #exportModal .modal-header {
+    background: linear-gradient(135deg, #007bff);
+  }
+
+  #exportModal .modal-header .close {
+    color: white;
+  }
+
+  #exportModal .alert-info {
+    background-color: #e7f3ff;
+    border-color: #b8daff;
+    color: #004085;
+    font-size: 0.85rem;
+    padding: 10px 12px;
+    border-radius: 6px;
+  }
+
+  #exportModal .alert-info i {
+    color: #007bff;
+  }
+
+  #exportModal select.form-control {
+    cursor: pointer;
+  }
+
+  #exportModal select.form-control.is-invalid {
+    border-color: #dc3545;
+  }
+
+  #exportModal .invalid-feedback {
+    display: none;
+    font-size: 0.75rem;
+  }
+
+  #exportModal select.is-invalid~.invalid-feedback {
+    display: block;
+  }
+
+  /* Export modal closing animation */
+  #exportModal.fade.closing .modal-dialog {
+    transform: translateY(-50px) scale(0.95);
+    opacity: 0;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.2s ease-out;
+  }
+
+  /* Datepicker for export modal */
+  .fc-datepicker-export {
+    text-transform: uppercase;
   }
 </style>

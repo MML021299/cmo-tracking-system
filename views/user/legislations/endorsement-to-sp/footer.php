@@ -1,3 +1,8 @@
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.min.js"></script>
+
 <script>
   // Toast notification function
   function showToast(type, message) {
@@ -33,6 +38,78 @@
         backdrop.removeClass('closing');
       }, 300);
     }, 200);
+  }
+
+  // Function to close export modal with animation
+  function closeExportModalWithAnimation() {
+    const modal = $("#exportModal");
+    const backdrop = $(".modal-backdrop");
+
+    modal.addClass("closing");
+    backdrop.addClass("closing");
+
+    setTimeout(() => {
+      modal.modal("hide");
+      setTimeout(() => {
+        modal.removeClass("closing");
+        backdrop.removeClass("closing");
+        // Destroy datepickers to prevent conflicts
+        $('#exportDateFrom').datepicker('destroy');
+        $('#exportDateTo').datepicker('destroy');
+      }, 300);
+    }, 200);
+  }
+
+  // Function to open export modal
+  function openExportModal() {
+    // Reset form
+    $('#exportForm')[0].reset();
+    $('#exportType').removeClass('is-invalid');
+
+    // Initialize datepickers for export modal with proper styling (same as Communication page)
+    setTimeout(() => {
+      // Date From picker
+      $('#exportDateFrom').datepicker({
+        showOtherMonths: true,
+        selectOtherMonths: true,
+        dateFormat: "mm/dd/yy",
+        constrainInput: true,
+        beforeShow: function(input, inst) {
+          setTimeout(function() {
+            inst.dpDiv.css({
+              "margin-top": "2px",
+              "z-index": "1060",
+            });
+          }, 0);
+        },
+      });
+
+      // Date To picker
+      $('#exportDateTo').datepicker({
+        showOtherMonths: true,
+        selectOtherMonths: true,
+        dateFormat: "mm/dd/yy",
+        constrainInput: true,
+        beforeShow: function(input, inst) {
+          setTimeout(function() {
+            inst.dpDiv.css({
+              "margin-top": "2px",
+              "z-index": "1060",
+            });
+          }, 0);
+        },
+      });
+
+      // Set placeholder text
+      $('#exportDateFrom').attr('placeholder', 'MM/DD/YYYY');
+      $('#exportDateTo').attr('placeholder', 'MM/DD/YYYY');
+    }, 100);
+
+    // Show modal
+    $('#exportModal').modal({
+      backdrop: 'static',
+      keyboard: false
+    });
   }
 
   // Function to show/hide table loading overlay with animation
@@ -98,6 +175,394 @@
     }
   }
 
+  // Function to collect all data for export
+  function collectExportData(dateFrom, dateTo) {
+    if (!window.endorsementTable) return [];
+
+    const table = window.endorsementTable;
+    const allRows = [];
+    const headers = ["DATE", "PARTICULAR(S)", "DATE RECEIVED", "REMARKS"];
+
+    // Add header row
+    allRows.push({
+      type: 'header',
+      data: headers
+    });
+
+    // Temporarily show ALL records
+    const originalPageLen = table.page.len();
+    const currentPage = table.page();
+    const currentSearch = table.search();
+
+    // Show all records
+    table.page.len(-1).draw();
+
+    // Get all rows
+    table.rows({
+      search: 'applied'
+    }).every(function() {
+      const node = this.node();
+      const $row = $(node);
+      const isDeleted = $row.data('deleted') == '1';
+      const date = $row.data('date') || '';
+      const dateReceived = $row.data('date-received') || '';
+
+      // Get row data from cells
+      const rowData = [];
+      $row.find("td").each(function(index) {
+        if (index < 4) { // Only first 4 columns
+          let cellContent = $(this).text().trim();
+          rowData.push(cellContent || '-');
+        }
+      });
+
+      if (rowData.length > 0) {
+        allRows.push({
+          type: 'main',
+          data: rowData,
+          id: $row.data('id'),
+          date: date, // Store date for filtering (YYYY-MM-DD format)
+          dateReceived: dateReceived, // Store date_received for filtering (YYYY-MM-DD format)
+          isDeleted: isDeleted
+        });
+      }
+    });
+
+    // Restore original pagination
+    table.page.len(originalPageLen).page(currentPage).search(currentSearch).draw();
+
+    return allRows;
+  }
+
+  // Function to filter data by date range (using date_received column)
+  function filterDataByDateRange(allRows, dateFrom, dateTo) {
+    if (!dateFrom && !dateTo) return allRows;
+
+    return allRows.filter(row => {
+      // Skip header row
+      if (row.type === 'header') return true;
+
+      // Get the date_received from the row
+      let rowDate = row.dateReceived;
+
+      if (!rowDate || rowDate === '-') return true; // Keep rows without date
+
+      // Parse the date (assuming format YYYY-MM-DD)
+      const dateObj = new Date(rowDate);
+      if (isNaN(dateObj.getTime())) return true; // Keep if date is invalid
+
+      // Convert filter dates from MM/DD/YYYY to Date objects
+      let fromDateObj = null;
+      let toDateObj = null;
+
+      if (dateFrom) {
+        const fromParts = dateFrom.split('/');
+        if (fromParts.length === 3) {
+          fromDateObj = new Date(`${fromParts[2]}-${fromParts[0]}-${fromParts[1]}`);
+        }
+      }
+
+      if (dateTo) {
+        const toParts = dateTo.split('/');
+        if (toParts.length === 3) {
+          toDateObj = new Date(`${toParts[2]}-${toParts[0]}-${toParts[1]}`);
+        }
+      }
+
+      // Check date range
+      if (fromDateObj && toDateObj) {
+        return dateObj >= fromDateObj && dateObj <= toDateObj;
+      } else if (fromDateObj) {
+        return dateObj >= fromDateObj;
+      } else if (toDateObj) {
+        return dateObj <= toDateObj;
+      }
+
+      return true;
+    });
+  }
+
+  // Function to export to PDF
+  function exportToPDF(dateFrom, dateTo) {
+    // Get all data
+    let allRows = collectExportData(dateFrom, dateTo);
+
+    // Filter by date range (using date_received)
+    allRows = filterDataByDateRange(allRows, dateFrom, dateTo);
+
+    // Filter out deleted items (only show non-deleted for export)
+    allRows = allRows.filter(row => {
+      if (row.type === 'header') return true;
+      return !row.isDeleted;
+    });
+
+    if (allRows.length <= 1) {
+      showToast('warning', 'No data to export for the selected date range.');
+      return;
+    }
+
+    // Extract headers
+    const headers = allRows[0].data;
+
+    // Format headers for PDF
+    const formattedHeaders = headers.map(header => ({
+      text: header,
+      style: "tableHeader",
+      alignment: "center",
+      bold: true,
+      fontSize: 9
+    }));
+
+    // Build table body
+    const tableBody = [formattedHeaders];
+
+    // Count items
+    let mainItemCount = 0;
+
+    // Add all data rows
+    for (let i = 1; i < allRows.length; i++) {
+      const row = allRows[i];
+      const rowCells = row.data.map((cell, cellIndex) => {
+        return {
+          text: cell,
+          fontSize: 8,
+          margin: [2, 2, 2, 2]
+        };
+      });
+      tableBody.push(rowCells);
+      mainItemCount++;
+    }
+
+    // Define column widths
+    const columnWidths = [
+      '12%', // DATE
+      '48%', // PARTICULAR(S)
+      '12%', // DATE RECEIVED
+      '28%' // REMARKS
+    ];
+
+    // Build date range text
+    let dateRangeText = 'ALL RECORDS';
+    if (dateFrom && dateTo) {
+      dateRangeText = `${dateFrom} TO ${dateTo}`;
+    } else if (dateFrom) {
+      dateRangeText = `${dateFrom} ONWARDS`;
+    } else if (dateTo) {
+      dateRangeText = `UP TO ${dateTo}`;
+    }
+
+    // Create PDF document definition
+    const docDefinition = {
+      pageSize: "A4",
+      pageOrientation: "portrait",
+      pageMargins: [40, 80, 40, 60],
+      header: {
+        text: "OFFICE OF THE CITY MAYOR\nENDORSEMENT TO SP RECORDS",
+        style: "header",
+        alignment: "center",
+        margin: [0, 20, 0, 10],
+      },
+      content: [
+        // {
+        //   text: `Export Summary\nDate Range: ${dateRangeText}\nTotal Records: ${mainItemCount}`,
+        //   style: "summary",
+        //   alignment: "center",
+        //   margin: [0, 0, 0, 15]
+        // },
+        {
+          table: {
+            headerRows: 1,
+            widths: columnWidths,
+            body: tableBody,
+          },
+          layout: {
+            hLineWidth: function(i, node) {
+              return i === 0 || i === 1 || i === node.table.body.length ? 0.5 : 0.3;
+            },
+            vLineWidth: function(i, node) {
+              return 0.3;
+            },
+            hLineColor: function(i, node) {
+              return i === 0 || i === 1 ? "#2c80ff" : "#dddddd";
+            },
+            vLineColor: function() {
+              return "#dddddd";
+            },
+            fillColor: function(rowIndex, node, colIndex) {
+              if (rowIndex === 0) return "#2c80ff";
+              return null;
+            },
+            paddingLeft: function(i, node) {
+              return 2;
+            },
+            paddingRight: function(i, node) {
+              return 2;
+            },
+            paddingTop: function(i, node) {
+              return 2;
+            },
+            paddingBottom: function(i, node) {
+              return 2;
+            }
+          },
+        }
+      ],
+      styles: {
+        header: {
+          fontSize: 12,
+          bold: true,
+          color: "#2c80ff",
+          margin: [0, 0, 0, 5],
+        },
+        summary: {
+          fontSize: 10,
+          color: "#495057",
+          margin: [0, 0, 0, 10],
+        },
+        tableHeader: {
+          fontSize: 9,
+          color: "white",
+          fillColor: "#2c80ff",
+        },
+      },
+      defaultStyle: {
+        fontSize: 8,
+        margin: [0, 1, 0, 1],
+      },
+    };
+
+    // Generate and download PDF
+    pdfMake.createPdf(docDefinition).download(`endorsement_to_sp_${new Date().toISOString().split("T")[0]}.pdf`);
+    showToast('success', 'PDF file generated successfully!');
+  }
+
+  // Function to export to Excel
+  function exportToExcel(dateFrom, dateTo) {
+    // Get all data
+    let allRows = collectExportData(dateFrom, dateTo);
+
+    // Filter by date range (using date_received)
+    allRows = filterDataByDateRange(allRows, dateFrom, dateTo);
+
+    // Filter out deleted items (only show non-deleted for export)
+    allRows = allRows.filter(row => {
+      if (row.type === 'header') return true;
+      return !row.isDeleted;
+    });
+
+    if (allRows.length <= 1) {
+      showToast('warning', 'No data to export for the selected date range.');
+      return;
+    }
+
+    // Convert to array of arrays for Excel
+    const excelData = allRows.map(row => row.data);
+
+    // Count items
+    let mainItemCount = excelData.length - 1; // Subtract header
+
+    // Build date range text
+    let dateRangeText = 'ALL RECORDS';
+    if (dateFrom && dateTo) {
+      dateRangeText = `${dateFrom} TO ${dateTo}`;
+    } else if (dateFrom) {
+      dateRangeText = `${dateFrom} ONWARDS`;
+    } else if (dateTo) {
+      dateRangeText = `UP TO ${dateTo}`;
+    }
+
+    // Add summary as first rows
+    const summaryRows = [
+      [`EXPORT SUMMARY - ENDORSEMENT TO SP RECORDS`],
+      [`Date Range: ${dateRangeText}`],
+      [`Total Records: ${mainItemCount}`],
+      [``], // Empty row for spacing
+    ];
+
+    // Combine summary with data
+    const finalData = [...summaryRows, ...excelData];
+
+    // Create worksheet
+    const ws = XLSX.utils.aoa_to_sheet(finalData);
+
+    // Merge cells for summary
+    if (!ws['!merges']) ws['!merges'] = [];
+    ws['!merges'].push({
+      s: {
+        r: 0,
+        c: 0
+      },
+      e: {
+        r: 0,
+        c: 3
+      }
+    });
+    ws['!merges'].push({
+      s: {
+        r: 1,
+        c: 0
+      },
+      e: {
+        r: 1,
+        c: 3
+      }
+    });
+    ws['!merges'].push({
+      s: {
+        r: 2,
+        c: 0
+      },
+      e: {
+        r: 2,
+        c: 3
+      }
+    });
+
+    // Style the worksheet columns
+    const wscols = [{
+        wch: 12
+      }, // DATE
+      {
+        wch: 50
+      }, // PARTICULAR(S)
+      {
+        wch: 12
+      }, // DATE RECEIVED
+      {
+        wch: 30
+      }, // REMARKS
+    ];
+
+    ws['!cols'] = wscols;
+
+    // Create workbook
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Endorsement to SP");
+
+    // Generate Excel file
+    const wbout = XLSX.write(wb, {
+      bookType: 'xlsx',
+      type: 'binary'
+    });
+
+    // Convert to Blob and save
+    function s2ab(s) {
+      const buf = new ArrayBuffer(s.length);
+      const view = new Uint8Array(buf);
+      for (let i = 0; i < s.length; i++) view[i] = s.charCodeAt(i) & 0xFF;
+      return buf;
+    }
+
+    const blob = new Blob([s2ab(wbout)], {
+      type: "application/octet-stream"
+    });
+
+    const fileName = `endorsement_to_sp_${new Date().toISOString().split("T")[0]}.xlsx`;
+    saveAs(blob, fileName);
+
+    showToast('success', 'Excel file generated successfully!');
+  }
+
   // Function to update table with animation (Communication-style)
   function updateTableWithAnimation(newData, showDeleted) {
     const table = $('#endorsementTable').DataTable();
@@ -144,15 +609,16 @@
         // Create row HTML
         const rowHtml = `
           <tr class="${rowClass} table-fade-in"
+              data-id="${item.id}"
               data-file="${fileUrl}"
               data-deleted="${isDeleted ? '1' : '0'}"
               data-date="${item.date || ''}"
               data-date-received="${item.date_received || ''}"
               style="animation-delay: ${index * 0.05}s">
             <td data-order="${item.date || ''}">${displayDate}</td>
-            <td>${item.particular}</td>
+            <td class="particular-cell">${item.particular}</td>
             <td data-order="${item.date_received || ''}">${displayDateReceived}</td>
-            <td>${remarksDisplay}</td>
+            <td class="remarks-cell">${remarksDisplay}</td>
             <td>
               <div class="action-buttons">
                 ${!isDeleted ? `<button class="btn btn-edit btn-sm btn-transition" data-id="${item.id}">
@@ -643,17 +1109,6 @@
         searchable: true,
       }, {
         targets: [0, 2], // Date columns (0: DATE, 2: DATE RECEIVED)
-        // render: function(data, type, row) {
-        //   if (type === 'sort' || type === 'type') {
-        //     // For sorting, use the data attributes (YYYY-MM-DD format)
-        //     const tr = $(this).closest('tr');
-        //     const dateStr = this.settings.oInit.columns[this.col].dataSrc === 'date' ?
-        //       tr.attr('data-date') : tr.attr('data-date-received');
-        //     return dateStr || '';
-        //   }
-        //   // For display, show MM/DD/YYYY format
-        //   return data;
-        // },
         type: 'date' // Treat as date for sorting
       }, {
         targets: [4], // Actions column (5th column)
@@ -844,16 +1299,6 @@
           field.removeClass('is-invalid');
         }
       });
-
-      // Validate file is selected
-      const fileInput = $('#fileUpload')[0];
-      // Disable for now
-      // if (!fileInput.files || fileInput.files.length === 0) {
-      //   $('#fileLabel').addClass('is-invalid');
-      //   isValid = false;
-      // } else {
-      //   $('#fileLabel').removeClass('is-invalid');
-      // }
 
       if (!isValid) return;
 
@@ -1122,6 +1567,76 @@
 
     $('#deleteModalCloseBtn, #deleteModalCancelBtn').on('click', function() {
       closeModalWithAnimation('#deleteConfirmModal');
+    });
+
+    // Export dropdown handler - open export modal instead of dropdown
+    $('#exportDropdown').on('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      openExportModal();
+    });
+
+    // Export modal close handlers
+    $('#exportModalCloseBtn, #exportModalCancelBtn').on('click', function(e) {
+      e.preventDefault();
+      closeExportModalWithAnimation();
+    });
+
+    // Handle confirm export button click
+    $('#confirmExportBtn').on('click', function(e) {
+      e.preventDefault();
+
+      const exportBtn = $(this);
+      const exportType = $('#exportType').val();
+      const dateFrom = $('#exportDateFrom').val();
+      const dateTo = $('#exportDateTo').val();
+
+      // Validate export type
+      if (!exportType) {
+        $('#exportType').addClass('is-invalid');
+        return;
+      }
+
+      $('#exportType').removeClass('is-invalid');
+
+      // Validate date range
+      if (dateFrom && dateTo) {
+        // Parse dates in MM/DD/YYYY format
+        const fromParts = dateFrom.split('/');
+        const toParts = dateTo.split('/');
+        const fromDate = new Date(`${fromParts[2]}-${fromParts[0]}-${fromParts[1]}`);
+        const toDate = new Date(`${toParts[2]}-${toParts[0]}-${toParts[1]}`);
+        if (fromDate > toDate) {
+          showToast('error', 'From date cannot be later than To date.');
+          return;
+        }
+      }
+
+      // Disable button during export
+      exportBtn.addClass("btn-loading");
+      exportBtn.prop("disabled", true);
+      exportBtn.find(".btn-text").hide();
+      exportBtn.find(".spinner-border").show();
+
+      // Close modal
+      closeExportModalWithAnimation();
+
+      // Small delay to allow modal to close
+      setTimeout(() => {
+        if (exportType === 'excel') {
+          exportToExcel(dateFrom, dateTo);
+        } else if (exportType === 'pdf') {
+          exportToPDF(dateFrom, dateTo);
+        }
+
+        // Reset button
+        setTimeout(() => {
+          exportBtn.removeClass("btn-loading");
+          exportBtn.prop("disabled", false);
+          exportBtn.find(".btn-text").show();
+          exportBtn.find(".spinner-border").hide();
+        }, 2000);
+      }, 300);
     });
 
     // Real-time validation

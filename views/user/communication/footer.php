@@ -2830,166 +2830,283 @@
     });
   });
 
-  // Export data functions with history support - FIXED VERSION
-  function exportToPDF() {
-    // Show loading state
-    const exportBtn = $("#exportDropdown");
-    const originalHtml = exportBtn.html();
-    exportBtn.html('<i class="fas fa-spinner fa-spin"></i> Generating PDF...');
-    exportBtn.prop("disabled", true);
+  // ============================================
+  // NEW EXPORT FUNCTIONALITY WITH DATE RANGE
+  // ============================================
 
-    try {
-      // Get ALL rows from the table including history data
-      const allRows = [];
+  // Function to filter data by date range
+  function filterDataByDateRange(allRows, dateFrom, dateTo) {
+    if (!dateFrom && !dateTo) return allRows;
 
-      // Get all rows from DataTable
-      if (window.communicationDataTable) {
-        const table = window.communicationDataTable;
+    return allRows.filter(row => {
+      // Skip header row
+      if (row.type === 'header') return true;
+      
+      // Get the date from the row (first column)
+      let rowDate = null;
+      if (row.type === 'main' && row.data && row.data[0]) {
+        rowDate = row.data[0];
+      } else if (row.type === 'history' && row.data && row.data[0]) {
+        rowDate = row.data[0];
+      }
+      
+      if (!rowDate || rowDate === '-') return true; // Keep rows without date
+      
+      // Parse the date (assuming format YYYY-MM-DD)
+      const dateObj = new Date(rowDate);
+      if (isNaN(dateObj.getTime())) return true; // Keep if date is invalid
+      
+      // Check date range
+      if (dateFrom && dateTo) {
+        const fromDate = new Date(dateFrom);
+        const toDate = new Date(dateTo);
+        return dateObj >= fromDate && dateObj <= toDate;
+      } else if (dateFrom) {
+        const fromDate = new Date(dateFrom);
+        return dateObj >= fromDate;
+      } else if (dateTo) {
+        const toDate = new Date(dateTo);
+        return dateObj <= toDate;
+      }
+      
+      return true;
+    });
+  }
 
-        // Temporarily show ALL records
-        const originalPageLen = table.page.len();
-        const currentPage = table.page();
-        const currentSearch = table.search();
-
-        // Show all records
-        table.page.len(-1).draw();
-
-        // Get all rows
-        table.rows({
-          search: 'applied'
-        }).every(function() {
-          const node = this.node();
-          const $row = $(node);
-          const commId = $row.data('id');
-          const particular = $row.data('particular');
-
-          // Get row data from cells
-          const rowData = [];
-          $row.find("td").each(function(index) {
-            if (index < 9) { // Only first 9 columns
-              let cellContent = $(this).text().trim();
-              if (index === 8 && (!cellContent || cellContent === '')) {
-                cellContent = 'Pending';
-              }
-              rowData.push(cellContent || '-');
-            }
-          });
-
-          if (rowData.length > 0) {
-            // Add main row
-            allRows.push({
-              type: 'main',
-              data: rowData,
-              commId: commId
+  // Function to open export modal
+  function openExportModal() {
+    // Reset form
+    $('#exportForm')[0].reset();
+    $('#exportType').removeClass('is-invalid');
+    
+    // Initialize datepickers for export modal
+    setTimeout(() => {
+      $('.fc-datepicker-export').datepicker({
+        showOtherMonths: true,
+        selectOtherMonths: true,
+        dateFormat: "yy-mm-dd",
+        constrainInput: true,
+        beforeShow: function(input, inst) {
+          setTimeout(function() {
+            inst.dpDiv.css({
+              "margin-top": "2px",
+              "z-index": "1060",
             });
-
-            // Check for history records
-            if (window.historyData && window.historyData[commId]) {
-              const historyRecords = window.historyData[commId];
-
-              historyRecords.forEach((history, idx) => {
-                history.particular = 'REPLY TO ' + particular
-
-                // Format history row
-                const historyRow = [
-                  history.date_processed || '-',
-                  history.time_processed || '-',
-                  history.received_by || '-',
-                  history.reference_code || '-',
-                  history.document_type || '-',
-                  history.office || '-',
-                  history.particular || '-',
-                  '-', // File copy column for history (not applicable)
-                  history.action_taken || '-'
-                ];
-
-                allRows.push({
-                  type: 'history',
-                  data: historyRow,
-                  commId: commId
-                });
-              });
-            }
-          }
-        });
-
-        // Restore original pagination
-        table.page.len(originalPageLen).page(currentPage).search(currentSearch).draw();
-      }
-
-      console.log("Total rows for PDF:", allRows.length);
-
-      if (allRows.length === 0) {
-        showToast('warning', 'No data to export.');
-        exportBtn.html(originalHtml);
-        exportBtn.prop("disabled", false);
-        return;
-      }
-
-      // Define headers
-      const headers = [
-        "DATE RECEIVED",
-        "TIME RECEIVED/TRANSMITTED",
-        "RECEIVED/CREATED",
-        "REFERENCE CODE",
-        "DOCUMENT TYPE",
-        "OFFICE",
-        "PARTICULAR",
-        "WITH FILE COPY",
-        "ACTION TAKEN"
-      ];
-
-      // Format headers for PDF
-      const formattedHeaders = headers.map(header => ({
-        text: header,
-        style: "tableHeader",
-        alignment: "center",
-        bold: true,
-        fontSize: 8
-      }));
-
-      // Build table body
-      const tableBody = [formattedHeaders];
-
-      // Add all rows
-      allRows.forEach((row, index) => {
-        const isHistory = row.type === 'history';
-        const rowCells = row.data.map((cell, cellIndex) => {
-          return {
-            text: cell,
-            fontSize: 7,
-            margin: [2, 2, 2, 2]
-          };
-        });
-
-        tableBody.push(rowCells);
-      });
-
-      // Define column widths
-      const columnWidths = [
-        '10%', // DATE RECEIVED
-        '10%', // TIME RECEIVED/TRANSMITTED
-        '12%', // RECEIVED/CREATED
-        '12%', // REFERENCE CODE
-        '12%', // DOCUMENT TYPE
-        '12%', // OFFICE
-        '18%', // PARTICULAR
-        '6%', // FILE COPY
-        '8%' // ACTION TAKEN
-      ];
-
-      // Create PDF document definition
-      const docDefinition = {
-        pageSize: "A4",
-        pageOrientation: "landscape",
-        pageMargins: [40, 60, 40, 60],
-        header: {
-          text: "OFFICE OF THE CITY MAYOR\nINCOMING COMMUNICATION RECORDS",
-          style: "header",
-          alignment: "center",
-          margin: [0, 20, 0, 10],
+          }, 0);
         },
-        content: [{
+      });
+    }, 100);
+    
+    // Show modal
+    $('#exportModal').modal({
+      backdrop: 'static',
+      keyboard: false
+    });
+  }
+  
+  // Function to close export modal with animation
+  function closeExportModalWithAnimation() {
+    const modal = $("#exportModal");
+    const backdrop = $(".modal-backdrop");
+    
+    modal.addClass("closing");
+    backdrop.addClass("closing");
+    
+    setTimeout(() => {
+      modal.modal("hide");
+      setTimeout(() => {
+        modal.removeClass("closing");
+        backdrop.removeClass("closing");
+      }, 300);
+    }, 200);
+  }
+  
+  // Function to collect all data for export
+  function collectExportData(dateFrom, dateTo) {
+    const allRows = [];
+    const headers = [
+      "DATE RECEIVED",
+      "TIME RECEIVED/TRANSMITTED",
+      "RECEIVED/CREATED",
+      "REFERENCE CODE",
+      "DOCUMENT TYPE",
+      "OFFICE",
+      "PARTICULAR",
+      "WITH FILE COPY",
+      "ACTION TAKEN"
+    ];
+    
+    // Add header row
+    allRows.push({ type: 'header', data: headers });
+    
+    if (!window.communicationDataTable) return allRows;
+    
+    const table = window.communicationDataTable;
+    
+    // Temporarily show ALL records
+    const originalPageLen = table.page.len();
+    const currentPage = table.page();
+    const currentSearch = table.search();
+    
+    // Show all records
+    table.page.len(-1).draw();
+    
+    // Get all rows
+    table.rows({ search: 'applied' }).every(function() {
+      const node = this.node();
+      const $row = $(node);
+      const commId = $row.data('id');
+      const particular = $row.data('particular');
+      
+      // Get row data from cells
+      const rowData = [];
+      $row.find("td").each(function(index) {
+        if (index < 9) { // Only first 9 columns
+          let cellContent = $(this).text().trim();
+          if (index === 8 && (!cellContent || cellContent === '')) {
+            cellContent = 'Pending';
+          }
+          rowData.push(cellContent || '-');
+        }
+      });
+      
+      if (rowData.length > 0) {
+        // Add main row
+        allRows.push({
+          type: 'main',
+          data: rowData,
+          commId: commId,
+          date: rowData[0] // Store date for filtering
+        });
+        
+        // Check for history records
+        if (window.historyData && window.historyData[commId]) {
+          const historyRecords = window.historyData[commId];
+          
+          historyRecords.forEach((history) => {
+            const historyParticular = 'REPLY TO ' + particular;
+            
+            // Format history row
+            const historyRow = [
+              history.date_processed || '-',
+              history.time_processed || '-',
+              history.received_by || '-',
+              history.reference_code || '-',
+              history.document_type || '-',
+              history.office || '-',
+              historyParticular || '-',
+              '-', // File copy column for history (not applicable)
+              history.action_taken || '-'
+            ];
+            
+            allRows.push({
+              type: 'history',
+              data: historyRow,
+              commId: commId,
+              date: history.date_processed || '-' // Store date for filtering
+            });
+          });
+        }
+      }
+    });
+    
+    // Restore original pagination
+    table.page.len(originalPageLen).page(currentPage).search(currentSearch).draw();
+    
+    return allRows;
+  }
+  
+  // Updated exportToPDF function with date range
+  function exportToPDF(dateFrom, dateTo) {
+    // Get all data
+    let allRows = collectExportData(dateFrom, dateTo);
+    
+    // Filter by date range
+    allRows = filterDataByDateRange(allRows, dateFrom, dateTo);
+    
+    console.log("Total rows for PDF:", allRows.length - 1); // Subtract header row
+    
+    if (allRows.length <= 1) {
+      showToast('warning', 'No data to export for the selected date range.');
+      return;
+    }
+    
+    // Extract headers
+    const headers = allRows[0].data;
+    
+    // Format headers for PDF
+    const formattedHeaders = headers.map(header => ({
+      text: header,
+      style: "tableHeader",
+      alignment: "center",
+      bold: true,
+      fontSize: 8
+    }));
+    
+    // Build table body
+    const tableBody = [formattedHeaders];
+    
+    // Count items (excluding header and history rows? count main rows only)
+    let mainItemCount = 0;
+    let totalRowsCount = 0;
+    
+    // Add all data rows
+    for (let i = 1; i < allRows.length; i++) {
+      const row = allRows[i];
+      const rowCells = row.data.map((cell, cellIndex) => {
+        return {
+          text: cell,
+          fontSize: 7,
+          margin: [2, 2, 2, 2]
+        };
+      });
+      tableBody.push(rowCells);
+      totalRowsCount++;
+      if (row.type === 'main') mainItemCount++;
+    }
+    
+    // Define column widths
+    const columnWidths = [
+      '10%', // DATE RECEIVED
+      '10%', // TIME RECEIVED/TRANSMITTED
+      '12%', // RECEIVED/CREATED
+      '12%', // REFERENCE CODE
+      '12%', // DOCUMENT TYPE
+      '12%', // OFFICE
+      '18%', // PARTICULAR
+      '6%',  // FILE COPY
+      '8%'   // ACTION TAKEN
+    ];
+    
+    // Build date range text
+    let dateRangeText = 'ALL RECORDS';
+    if (dateFrom && dateTo) {
+      dateRangeText = `${dateFrom} TO ${dateTo}`;
+    } else if (dateFrom) {
+      dateRangeText = `${dateFrom} ONWARDS`;
+    } else if (dateTo) {
+      dateRangeText = `UP TO ${dateTo}`;
+    }
+    
+    // Create PDF document definition
+    const docDefinition = {
+      pageSize: "A4",
+      pageOrientation: "landscape",
+      pageMargins: [40, 80, 40, 60],
+      header: {
+        text: "OFFICE OF THE CITY MAYOR\nINCOMING COMMUNICATION RECORDS",
+        style: "header",
+        alignment: "center",
+        margin: [0, 20, 0, 10],
+      },
+      content: [
+        // {
+        //   text: `EXPORT SUMMARY\nDate Range: ${dateRangeText}\nTotal Records: ${mainItemCount} | Total Entries (including replies): ${totalRowsCount}`,
+        //   style: "summary",
+        //   alignment: "center",
+        //   margin: [0, 0, 0, 15]
+        // },
+        {
           table: {
             headerRows: 1,
             widths: columnWidths,
@@ -3025,291 +3142,202 @@
               return 2;
             }
           },
-        }],
-        styles: {
-          header: {
-            fontSize: 10,
-            bold: true,
-            color: "#2c80ff",
-            margin: [0, 0, 0, 5],
-          },
-          tableHeader: {
-            fontSize: 8,
-            color: "white",
-            fillColor: "#2c80ff",
-          },
+        }
+      ],
+      styles: {
+        header: {
+          fontSize: 10,
+          bold: true,
+          color: "#2c80ff",
+          margin: [0, 0, 0, 5],
         },
-        defaultStyle: {
-          fontSize: 7,
-          margin: [0, 1, 0, 1],
+        summary: {
+          fontSize: 9,
+          color: "#495057",
+          margin: [0, 0, 0, 10],
         },
-      };
-
-      // Generate and download PDF
-      pdfMake.createPdf(docDefinition).download(`incoming_communication_${new Date().toISOString().split("T")[0]}.pdf`);
-
-      showToast('success', 'PDF file generated successfully!');
-
-    } catch (error) {
-      console.error("PDF generation error:", error);
-      showToast('error', 'Failed to generate PDF. Please try again.');
-    } finally {
-      // Reset button after delay
-      setTimeout(function() {
-        const exportBtn = $("#exportDropdown");
-        exportBtn.html(originalHtml);
-        exportBtn.prop("disabled", false);
-      }, 2000);
-    }
+        tableHeader: {
+          fontSize: 8,
+          color: "white",
+          fillColor: "#2c80ff",
+        },
+      },
+      defaultStyle: {
+        fontSize: 7,
+        margin: [0, 1, 0, 1],
+      },
+    };
+    
+    // Generate and download PDF
+    pdfMake.createPdf(docDefinition).download(`incoming_communication_${new Date().toISOString().split("T")[0]}.pdf`);
+    showToast('success', 'PDF file generated successfully!');
   }
-
-  function exportToExcel() {
-    // Show loading state
-    const exportBtn = $("#exportDropdown");
-    const originalHtml = exportBtn.html();
-    exportBtn.html('<i class="fas fa-spinner fa-spin"></i> Generating Excel...');
-    exportBtn.prop("disabled", true);
-
-    try {
-      // Get ALL rows from the table including history data
-      const allRows = [];
-
-      // Add headers
-      const headers = [
-        "DATE RECEIVED",
-        "TIME RECEIVED/TRANSMITTED",
-        "RECEIVED/CREATED",
-        "REFERENCE CODE",
-        "DOCUMENT TYPE",
-        "OFFICE",
-        "PARTICULAR",
-        "WITH FILE COPY",
-        "ACTION TAKEN"
-      ];
-
-      // Add headers to rows
-      allRows.push(headers);
-
-      // Get all rows from DataTable
-      if (window.communicationDataTable) {
-        const table = window.communicationDataTable;
-
-        // Temporarily show ALL records
-        const originalPageLen = table.page.len();
-        const currentPage = table.page();
-        const currentSearch = table.search();
-
-        // Show all records
-        table.page.len(-1).draw();
-
-        // Get all rows
-        table.rows({
-          search: 'applied'
-        }).every(function() {
-          const node = this.node();
-          const $row = $(node);
-          const commId = $row.data('id');
-          const particular = $row.data('particular');
-
-          // Get row data from cells
-          const rowData = [];
-          $row.find("td").each(function(index) {
-            if (index < 9) { // Only first 9 columns
-              let cellContent = $(this).text().trim();
-              if (index === 8 && (!cellContent || cellContent === '')) {
-                cellContent = 'Pending';
-              }
-              rowData.push(cellContent || '-');
-            }
-          });
-
-          if (rowData.length > 0) {
-            // Add main row
-            allRows.push(rowData);
-
-            // Check for history records
-            if (window.historyData && window.historyData[commId]) {
-              const historyRecords = window.historyData[commId];
-
-              historyRecords.forEach((history, idx) => {
-                history.particular = 'REPLY TO ' + particular;
-
-                // Format history row
-                const historyRow = [
-                  history.date_processed || '-',
-                  history.time_processed || '-',
-                  history.received_by || '-',
-                  history.reference_code || '-',
-                  history.document_type || '-',
-                  history.office || '-',
-                  history.particular || '-',
-                  '-', // File copy column for history (not applicable)
-                  history.action_taken || '-'
-                ];
-
-                allRows.push(historyRow);
-              });
-            }
-          }
-        });
-
-        // Restore original pagination
-        table.page.len(originalPageLen).page(currentPage).search(currentSearch).draw();
-      }
-
-      console.log("Total rows for Excel:", allRows.length - 1); // Subtract header row
-
-      if (allRows.length <= 1) {
-        showToast('warning', 'No data to export.');
-        exportBtn.html(originalHtml);
-        exportBtn.prop("disabled", false);
-        return;
-      }
-
-      // Create worksheet
-      const ws = XLSX.utils.aoa_to_sheet(allRows);
-
-      // Style the worksheet
-      const wscols = [{
-          wch: 12
-        }, // DATE RECEIVED
-        {
-          wch: 12
-        }, // TIME RECEIVED/TRANSMITTED
-        {
-          wch: 18
-        }, // RECEIVED/CREATED
-        {
-          wch: 15
-        }, // REFERENCE CODE
-        {
-          wch: 15
-        }, // DOCUMENT TYPE
-        {
-          wch: 20
-        }, // OFFICE
-        {
-          wch: 35
-        }, // PARTICULAR
-        {
-          wch: 10
-        }, // FILE COPY
-        {
-          wch: 30
-        }, // ACTION TAKEN
-      ];
-
-      ws['!cols'] = wscols;
-
-      // Create workbook
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Incoming Communication");
-
-      // Generate Excel file
-      const wbout = XLSX.write(wb, {
-        bookType: 'xlsx',
-        type: 'binary'
-      });
-
-      // Convert to Blob and save
-      function s2ab(s) {
-        const buf = new ArrayBuffer(s.length);
-        const view = new Uint8Array(buf);
-        for (let i = 0; i < s.length; i++) view[i] = s.charCodeAt(i) & 0xFF;
-        return buf;
-      }
-
-      const blob = new Blob([s2ab(wbout)], {
-        type: "application/octet-stream"
-      });
-
-      const fileName = `incoming_communication_${new Date().toISOString().split("T")[0]}.xlsx`;
-      saveAs(blob, fileName);
-
-      showToast('success', 'Excel file generated successfully!');
-
-    } catch (error) {
-      console.error("Excel generation error:", error);
-      showToast('error', 'Failed to generate Excel file. Please try again.');
-    } finally {
-      // Reset button after delay
-      setTimeout(function() {
-        const exportBtn = $("#exportDropdown");
-        exportBtn.html(originalHtml);
-        exportBtn.prop("disabled", false);
-      }, 2000);
+  
+  // Updated exportToExcel function with date range
+  function exportToExcel(dateFrom, dateTo) {
+    // Get all data
+    let allRows = collectExportData(dateFrom, dateTo);
+    
+    // Filter by date range
+    allRows = filterDataByDateRange(allRows, dateFrom, dateTo);
+    
+    console.log("Total rows for Excel:", allRows.length - 1); // Subtract header row
+    
+    if (allRows.length <= 1) {
+      showToast('warning', 'No data to export for the selected date range.');
+      return;
     }
+    
+    // Convert to array of arrays for Excel
+    const excelData = allRows.map(row => row.data);
+    
+    // Count items for summary
+    let mainItemCount = 0;
+    let totalRowsCount = excelData.length - 1; // Subtract header
+    
+    for (let i = 1; i < allRows.length; i++) {
+      if (allRows[i].type === 'main') mainItemCount++;
+    }
+    
+    // Build date range text
+    let dateRangeText = 'ALL RECORDS';
+    if (dateFrom && dateTo) {
+      dateRangeText = `${dateFrom} TO ${dateTo}`;
+    } else if (dateFrom) {
+      dateRangeText = `${dateFrom} ONWARDS`;
+    } else if (dateTo) {
+      dateRangeText = `UP TO ${dateTo}`;
+    }
+    
+    // Add summary as first rows
+    const summaryRows = [
+      [`EXPORT SUMMARY - INCOMING COMMUNICATION RECORDS`],
+      [`Date Range: ${dateRangeText}`],
+      [`Total Records: ${mainItemCount} | Total Entries (including replies): ${totalRowsCount}`],
+      [``], // Empty row for spacing
+    ];
+    
+    // Combine summary with data
+    const finalData = [...summaryRows, ...excelData];
+    
+    // Create worksheet
+    const ws = XLSX.utils.aoa_to_sheet(finalData);
+    
+    // Merge cells for summary
+    if (!ws['!merges']) ws['!merges'] = [];
+    ws['!merges'].push({ s: { r: 0, c: 0 }, e: { r: 0, c: 8 } });
+    ws['!merges'].push({ s: { r: 1, c: 0 }, e: { r: 1, c: 8 } });
+    ws['!merges'].push({ s: { r: 2, c: 0 }, e: { r: 2, c: 8 } });
+    
+    // Style the worksheet columns
+    const wscols = [
+      { wch: 12 }, // DATE RECEIVED
+      { wch: 12 }, // TIME RECEIVED/TRANSMITTED
+      { wch: 18 }, // RECEIVED/CREATED
+      { wch: 15 }, // REFERENCE CODE
+      { wch: 15 }, // DOCUMENT TYPE
+      { wch: 20 }, // OFFICE
+      { wch: 35 }, // PARTICULAR
+      { wch: 10 }, // FILE COPY
+      { wch: 30 }, // ACTION TAKEN
+    ];
+    
+    ws['!cols'] = wscols;
+    
+    // Create workbook
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Incoming Communication");
+    
+    // Generate Excel file
+    const wbout = XLSX.write(wb, {
+      bookType: 'xlsx',
+      type: 'binary'
+    });
+    
+    // Convert to Blob and save
+    function s2ab(s) {
+      const buf = new ArrayBuffer(s.length);
+      const view = new Uint8Array(buf);
+      for (let i = 0; i < s.length; i++) view[i] = s.charCodeAt(i) & 0xFF;
+      return buf;
+    }
+    
+    const blob = new Blob([s2ab(wbout)], {
+      type: "application/octet-stream"
+    });
+    
+    const fileName = `incoming_communication_${new Date().toISOString().split("T")[0]}.xlsx`;
+    saveAs(blob, fileName);
+    
+    showToast('success', 'Excel file generated successfully!');
   }
-
-  // Handle export dropdown clicks
-  $(document).on('click', '.export-option', function(e) {
+  
+  // Handle export button click - open modal instead of dropdown
+  $('#exportDropdown').on('click', function(e) {
     e.preventDefault();
     e.stopPropagation();
-
-    const exportType = $(this).data('type');
-
-    // Close the dropdown
-    $('.export-dropdown .dropdown-menu').removeClass('show');
-
-    if (exportType === 'pdf') {
-      exportToPDF();
-    } else if (exportType === 'excel') {
-      exportToExcel();
+    openExportModal();
+  });
+  
+  // Handle export modal close
+  $('#exportModalCloseBtn, #exportModalCancelBtn').on('click', function(e) {
+    e.preventDefault();
+    closeExportModalWithAnimation();
+  });
+  
+  // Handle confirm export button click
+  $('#confirmExportBtn').on('click', function(e) {
+    e.preventDefault();
+    
+    const exportBtn = $(this);
+    const exportType = $('#exportType').val();
+    const dateFrom = $('#exportDateFrom').val();
+    const dateTo = $('#exportDateTo').val();
+    
+    // Validate export type
+    if (!exportType) {
+      $('#exportType').addClass('is-invalid');
+      return;
     }
-  });
-
-  // Fix for Bootstrap dropdown positioning issue
-  $(document).ready(function() {
-    // Manually handle export dropdown to fix positioning
-    $('#exportDropdown').on('click', function(e) {
-      e.preventDefault();
-      e.stopPropagation();
-
-      const dropdown = $(this).closest('.export-dropdown');
-      const menu = dropdown.find('.dropdown-menu');
-
-      // Toggle the dropdown
-      if (menu.hasClass('show')) {
-        menu.removeClass('show');
-      } else {
-        // Close any other open dropdowns
-        $('.dropdown-menu').removeClass('show');
-
-        // Force position calculation before showing
-        setTimeout(() => {
-          // Get button position
-          const button = $(this);
-          const buttonRect = button[0].getBoundingClientRect();
-
-          // Position dropdown manually if needed
-          if (dropdown.css('position') === 'static') {
-            dropdown.css('position', 'relative');
-          }
-
-          // Show the dropdown
-          menu.addClass('show');
-
-          // Ensure it's positioned correctly
-          menu.css({
-            'position': 'absolute',
-            'top': '100%',
-            'right': '0',
-            'left': 'auto',
-            'transform': 'none',
-            'margin-top': '2px'
-          });
-        }, 10);
+    
+    $('#exportType').removeClass('is-invalid');
+    
+    // Validate date range (optional)
+    if (dateFrom && dateTo && dateFrom > dateTo) {
+      showToast('error', 'From date cannot be later than To date.');
+      return;
+    }
+    
+    // Disable button during export
+    exportBtn.addClass("btn-loading");
+    exportBtn.prop("disabled", true);
+    exportBtn.find(".btn-text").hide();
+    exportBtn.find(".spinner-border").show();
+    
+    // Close modal
+    closeExportModalWithAnimation();
+    
+    // Small delay to allow modal to close
+    setTimeout(() => {
+      if (exportType === 'excel') {
+        exportToExcel(dateFrom, dateTo);
+      } else if (exportType === 'pdf') {
+        exportToPDF(dateFrom, dateTo);
       }
-    });
-
-    // Close dropdown when clicking outside
-    $(document).on('click', function(e) {
-      if (!$(e.target).closest('.export-dropdown').length) {
-        $('.export-dropdown .dropdown-menu').removeClass('show');
-      }
-    });
+      
+      // Reset button
+      setTimeout(() => {
+        exportBtn.removeClass("btn-loading");
+        exportBtn.prop("disabled", false);
+        exportBtn.find(".btn-text").show();
+        exportBtn.find(".spinner-border").hide();
+      }, 2000);
+    }, 300);
   });
-
+  
+  // Remove old export dropdown handling
+  // The old export dropdown click handlers are no longer needed
+  
   // DataTable Initialization - FIXED VERSION WITH PROPER HEADER ALIGNMENT
   if (document.getElementById("incomingCommunicationTable")) {
     $(document).ready(function() {

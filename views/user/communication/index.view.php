@@ -44,7 +44,7 @@ require base_path('views/user/communication/styles.php');
         <!-- Export Dropdown - Added wrapper for better positioning -->
         <div class="export-dropdown-container">
           <div class="dropdown export-dropdown">
-            <button class="btn btn-export btn-sm dropdown-toggle" type="button" id="exportDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            <button class="btn btn-export btn-sm" type="button" id="exportDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
               <i class="fas fa-file-export"></i>
               <span>EXPORT</span>
             </button>
@@ -866,6 +866,104 @@ require base_path('views/user/communication/styles.php');
 
   <!-- Communication History Modal (loaded dynamically) -->
   <div id="historyModalContainer"></div>
+
+  <!-- Export Modal -->
+  <div
+    class="modal fade"
+    id="exportModal"
+    tabindex="-1"
+    role="dialog"
+    aria-labelledby="exportModalLabel"
+    aria-hidden="true"
+    data-backdrop="static"
+    data-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="exportModalLabel">
+            <i class="fas fa-file-export mr-2"></i>Export Communication Records
+          </h5>
+          <button
+            type="button"
+            class="close"
+            id="exportModalCloseBtn"
+            aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <form id="exportForm">
+            <div class="form-group">
+              <label for="exportDateFrom">Date Received (From)</label>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control fc-datepicker-export"
+                  id="exportDateFrom"
+                  name="date_from"
+                  placeholder="YYYY-MM-DD" />
+                <div class="input-group-append">
+                  <span class="input-group-text" id="exportDateFromIcon">
+                    <i class="fas fa-calendar-alt"></i>
+                  </span>
+                </div>
+              </div>
+              <small class="form-text text-muted">Leave empty to include all records</small>
+            </div>
+
+            <div class="form-group">
+              <label for="exportDateTo">Date Received (To)</label>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control fc-datepicker-export"
+                  id="exportDateTo"
+                  name="date_to"
+                  placeholder="YYYY-MM-DD" />
+                <div class="input-group-append">
+                  <span class="input-group-text" id="exportDateToIcon">
+                    <i class="fas fa-calendar-alt"></i>
+                  </span>
+                </div>
+              </div>
+              <small class="form-text text-muted">Leave empty to include all records</small>
+            </div>
+
+            <div class="form-group">
+              <label for="exportType" class="required">Export Type</label>
+              <select class="form-control" id="exportType" name="export_type" required>
+                <option value="">Select export type...</option>
+                <option value="excel">Microsoft Excel (.xlsx)</option>
+                <option value="pdf">PDF Document (.pdf)</option>
+              </select>
+              <div class="invalid-feedback">Please select an export type.</div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            id="exportModalCancelBtn">
+            <i class="fas fa-times mr-1"></i> Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            id="confirmExportBtn">
+            <span class="btn-text">
+              <i class="fas fa-download mr-1"></i> Export
+            </span>
+            <span
+              class="spinner-border spinner-border-sm"
+              role="status"
+              aria-hidden="true"
+              style="display: none"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 
 <?php require base_path('views/user/communication/footer.php'); ?>

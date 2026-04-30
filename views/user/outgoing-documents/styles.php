@@ -1263,4 +1263,299 @@
     font-size: 1rem;
     color: #495057;
   }
+
+  /* ========== EXPORT BUTTON STYLES ========== */
+  .export-dropdown-container {
+    position: relative;
+    display: inline-block;
+  }
+
+  .export-dropdown {
+    display: inline-block;
+  }
+
+  .btn-export {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s ease;
+    padding: 6px 12px;
+    font-size: 0.875rem;
+    height: 32px;
+    border-radius: 4px;
+  }
+
+  .btn-export:hover {
+    background-color: #c82333;
+    border-color: #bd2130;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+  }
+
+  .btn-export:disabled {
+    opacity: 0.65;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .btn-export .dropdown-toggle::after {
+    margin-left: 4px;
+  }
+
+  .export-dropdown .dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: auto;
+    right: 0;
+    min-width: 120px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 4px;
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.175);
+    padding: 5px 0;
+    margin-top: 2px;
+    z-index: 1000;
+    display: none;
+    animation: fadeIn 0.15s ease-out;
+  }
+
+  .export-dropdown .dropdown-menu.show {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(-5px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .export-dropdown .dropdown-item {
+    padding: 8px 15px;
+    font-size: 0.875rem;
+    color: #495057;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    clear: both;
+    white-space: nowrap;
+    background-color: transparent;
+    border: 0;
+    width: 100%;
+  }
+
+  .export-dropdown .dropdown-item:hover {
+    background-color: #f8f9fa;
+    color: #212529;
+    text-decoration: none;
+  }
+
+  .export-dropdown .dropdown-item i {
+    width: 20px;
+    text-align: center;
+  }
+
+  /* ========== EXPORT MODAL STYLES ========== */
+  #exportModal .modal-dialog {
+    max-width: 450px;
+  }
+
+  #exportModal .modal-header {
+    background: linear-gradient(135deg, var(--primary-blue), var(--primary-dark-blue));
+  }
+
+  #exportModal .modal-header .close {
+    color: white;
+  }
+
+  #exportModal .alert-info {
+    background-color: #e7f3ff;
+    border-color: #b8daff;
+    color: #004085;
+    font-size: 0.85rem;
+    padding: 10px 12px;
+    border-radius: 6px;
+  }
+
+  #exportModal .alert-info i {
+    color: #007bff;
+  }
+
+  #exportModal select.form-control {
+    cursor: pointer;
+  }
+
+  #exportModal select.form-control.is-invalid {
+    border-color: #dc3545;
+  }
+
+  #exportModal .invalid-feedback {
+    display: none;
+    font-size: 0.75rem;
+  }
+
+  #exportModal select.is-invalid~.invalid-feedback {
+    display: block;
+  }
+
+  /* Export modal closing animation */
+  #exportModal.fade.closing .modal-dialog {
+    transform: translateY(-50px) scale(0.95);
+    opacity: 0;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease-out;
+  }
+
+  /* Datepicker input styles for export modal */
+  #exportModal .fc-datepicker-export-from,
+  #exportModal .fc-datepicker-export-to {
+    text-transform: uppercase !important;
+    cursor: pointer;
+    background-color: white;
+  }
+
+  #exportModal .input-group-text {
+    background-color: #f8f9fa;
+    border: 1px solid #ced4da;
+    color: #495057;
+    transition: all 0.15s ease-in-out;
+    cursor: pointer;
+  }
+
+  #exportModal .input-group-text:hover {
+    background-color: #e9ecef;
+  }
+
+  #exportModal .input-group:focus-within .input-group-text {
+    border-color: var(--primary-blue);
+    background-color: #e9f2ff;
+  }
+
+  /* jQuery UI Datepicker Custom Styles for Export Modal */
+  .ui-datepicker {
+    background: white;
+    border: 1px solid #ced4da;
+    border-radius: 0.25rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    padding: 10px;
+    font-family: inherit;
+    z-index: 1060 !important;
+  }
+
+  .ui-datepicker-header {
+    background: var(--primary-blue);
+    color: white;
+    border: none;
+    border-radius: 0.25rem 0.25rem 0 0;
+    padding: 8px 0;
+  }
+
+  .ui-datepicker-title {
+    font-weight: 600;
+  }
+
+  .ui-datepicker-prev,
+  .ui-datepicker-next {
+    cursor: pointer;
+    top: 8px;
+  }
+
+  .ui-datepicker-prev:hover,
+  .ui-datepicker-next:hover {
+    background: transparent;
+    border: none;
+  }
+
+  .ui-datepicker-prev span,
+  .ui-datepicker-next span {
+    border-color: white;
+  }
+
+  .ui-datepicker-calendar {
+    margin: 0;
+  }
+
+  .ui-datepicker-calendar th {
+    color: var(--primary-blue);
+    font-weight: 600;
+    padding: 5px;
+    background: #f8f9fa;
+  }
+
+  .ui-datepicker-calendar td {
+    padding: 2px;
+  }
+
+  .ui-datepicker-calendar td a {
+    border: 1px solid transparent;
+    border-radius: 0.25rem;
+    text-align: center;
+    padding: 5px;
+    color: #495057;
+    transition: all 0.2s ease;
+  }
+
+  .ui-datepicker-calendar td a:hover {
+    background: #e9f2ff;
+    color: var(--primary-blue);
+    border-color: #e9f2ff;
+  }
+
+  .ui-datepicker-calendar td.ui-datepicker-today a {
+    background: var(--primary-blue);
+    color: white;
+    border-color: var(--primary-blue);
+  }
+
+  .ui-datepicker-calendar td.ui-datepicker-current-day a {
+    background: var(--primary-dark-blue);
+    color: white;
+    border-color: var(--primary-dark-blue);
+  }
+
+  .ui-datepicker-calendar td.ui-datepicker-other-month a {
+    color: #adb5bd;
+  }
+
+  /* DataTables scroll fix - ensure proper alignment */
+  .dataTables_scroll {
+    position: relative;
+    clear: both;
+  }
+
+  .dataTables_scrollHead {
+    position: relative;
+    overflow: hidden;
+    border: none !important;
+  }
+
+  .dataTables_scrollHeadInner {
+    width: 100% !important;
+    padding-right: 0 !important;
+  }
+
+  .dataTables_scrollHeadInner table {
+    margin-bottom: 0 !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+  }
+
+  .dataTables_scrollBody {
+    overflow: auto;
+    position: relative;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .dataTables_scrollBody table {
+    margin-top: 0 !important;
+    border-top: none;
+    width: 100% !important;
+    table-layout: fixed !important;
+  }
 </style>

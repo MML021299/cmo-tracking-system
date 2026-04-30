@@ -57,6 +57,22 @@ require base_path('views/user/outgoing-documents/styles.php');
           <i class="fas fa-plus"></i>
           <span>Create new outgoing document</span>
         </button>
+        <div class="export-dropdown-container">
+          <div class="dropdown export-dropdown">
+            <button class="btn btn-export btn-sm" type="button" id="exportDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+              <i class="fas fa-file-export"></i>
+              <span>EXPORT</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-right" aria-labelledby="exportDropdown">
+              <a class="dropdown-item export-option" href="#" data-type="pdf">
+                <i class="fas fa-file-pdf text-danger mr-2"></i>PDF
+              </a>
+              <a class="dropdown-item export-option" href="#" data-type="excel">
+                <i class="fas fa-file-excel text-success mr-2"></i>EXCEL
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -90,10 +106,12 @@ require base_path('views/user/outgoing-documents/styles.php');
             $rowClass = $isDeleted ? 'deleted-row' : '';
             ?>
             <tr class="<?php echo $rowClass; ?> table-fade-in"
+              data-id="<?php echo $item['id']; ?>"
               data-file="<?php echo !empty($item['document_file']) ? '/uploads/outgoing_documents/' . htmlspecialchars($item['document_file']) : ''; ?>"
               data-deleted="<?php echo $isDeleted ? '1' : '0'; ?>"
-              data-comment="<?php echo htmlspecialchars($item['comment'] ?? ''); ?>">
-              <td><?php echo htmlspecialchars($item['date'] ?? 'N/A'); ?></td>
+              data-comment="<?php echo htmlspecialchars($item['comment'] ?? ''); ?>"
+              data-date="<?php echo !empty($item['date']) ? htmlspecialchars($item['date']) : ''; ?>">
+              <td data-order="<?php echo !empty($item['date']) ? htmlspecialchars($item['date']) : ''; ?>"><?php echo htmlspecialchars($item['date'] ?? 'N/A'); ?></td>
               <td><?php echo htmlspecialchars($item['addressee'] ?? 'N/A'); ?></td>
               <td><?php echo htmlspecialchars($item['office'] ?? 'N/A'); ?></td>
               <td><?php echo htmlspecialchars($item['iso_number'] ?? 'N/A'); ?></td>
@@ -595,6 +613,104 @@ require base_path('views/user/outgoing-documents/styles.php');
                 style="display: none"></span>
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div
+    class="modal fade"
+    id="exportModal"
+    tabindex="-1"
+    role="dialog"
+    aria-labelledby="exportModalLabel"
+    aria-hidden="true"
+    data-backdrop="static"
+    data-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="exportModalLabel">
+            <i class="fas fa-file-export mr-2"></i>Export Outgoing Documents
+          </h5>
+          <button
+            type="button"
+            class="close"
+            id="exportModalCloseBtn"
+            aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <form id="exportForm">
+            <div class="form-group">
+              <label for="exportDateFrom">Date (From)</label>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control fc-datepicker-export-from"
+                  id="exportDateFrom"
+                  name="date_from"
+                  placeholder="MM/DD/YYYY" />
+                <div class="input-group-append">
+                  <span class="input-group-text" id="exportDateFromIcon">
+                    <i class="fas fa-calendar-alt"></i>
+                  </span>
+                </div>
+              </div>
+              <small class="form-text text-muted">Leave empty to include all records</small>
+            </div>
+
+            <div class="form-group">
+              <label for="exportDateTo">Date (To)</label>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control fc-datepicker-export-to"
+                  id="exportDateTo"
+                  name="date_to"
+                  placeholder="MM/DD/YYYY" />
+                <div class="input-group-append">
+                  <span class="input-group-text" id="exportDateToIcon">
+                    <i class="fas fa-calendar-alt"></i>
+                  </span>
+                </div>
+              </div>
+              <small class="form-text text-muted">Leave empty to include all records</small>
+            </div>
+
+            <div class="form-group">
+              <label for="exportType" class="required">Export Type</label>
+              <select class="form-control" id="exportType" name="export_type" required>
+                <option value="">Select export type...</option>
+                <option value="excel">Microsoft Excel (.xlsx)</option>
+                <option value="pdf">PDF Document (.pdf)</option>
+              </select>
+              <div class="invalid-feedback">Please select an export type.</div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            id="exportModalCancelBtn">
+            <i class="fas fa-times mr-1"></i> Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            id="confirmExportBtn">
+            <span class="btn-text">
+              <i class="fas fa-download mr-1"></i> Export
+            </span>
+            <span
+              class="spinner-border spinner-border-sm"
+              role="status"
+              aria-hidden="true"
+              style="display: none"></span>
+          </button>
         </div>
       </div>
     </div>

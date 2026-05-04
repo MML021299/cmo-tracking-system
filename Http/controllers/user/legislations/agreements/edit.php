@@ -12,7 +12,8 @@ date_default_timezone_set('Asia/Manila');
 $errors = [];
 
 // Validate required fields
-$requiredFields = ['id', 'agreements', 'category', 'date_signed'];
+// Remove required fields for now
+$requiredFields = [];
 foreach ($requiredFields as $field) {
   if (empty($_POST[$field]) || trim($_POST[$field]) === '') {
     $errors[] = ucfirst(str_replace('_', ' ', $field)) . ' is required.';

@@ -914,7 +914,8 @@
 
       // Validate form
       let isValid = true;
-      const requiredFields = ['#agreements', '#category', '#dateSigned'];
+      // Remove required fields for now
+      const requiredFields = [];
 
       requiredFields.forEach(fieldId => {
         const field = $(fieldId);
@@ -1024,7 +1025,8 @@
 
       // Validate form
       let isValid = true;
-      const requiredFields = ['#editAgreements', '#editCategory', '#editDateSigned'];
+      // Remove required fields for now
+      const requiredFields = [];
 
       requiredFields.forEach(fieldId => {
         const field = $(fieldId);

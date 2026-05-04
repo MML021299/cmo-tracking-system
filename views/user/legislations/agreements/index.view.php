@@ -167,21 +167,19 @@ require base_path('views/user/legislations/agreements/styles.php');
             <div class="form-row">
               <div class="col-md-6 col-sm-12">
                 <div class="form-group">
-                  <label for="agreements" class="required">Agreements</label>
+                  <label for="agreements">Agreements</label>
                   <input
                     type="text"
                     class="form-control"
                     id="agreements"
                     name="agreements"
-                    placeholder="Enter agreement details"
-                    required />
-                  <div class="invalid-feedback">Please enter agreement details.</div>
+                    placeholder="Enter agreement details" />
                 </div>
               </div>
               <div class="col-md-6 col-sm-12">
                 <div class="form-group">
-                  <label for="category" class="required">Category</label>
-                  <select class="form-control" id="category" name="category" required>
+                  <label for="category">Category</label>
+                  <select class="form-control" id="category" name="category">
                     <option value="">Select Category</option>
                     <option value="MOA / MOU">MOA / MOU</option>
                     <option value="Contract of Service">Contract of Service</option>
@@ -192,7 +190,6 @@ require base_path('views/user/legislations/agreements/styles.php');
                     <option value="Contract of Lease">Contract of Lease</option>
                     <option value="Non-Disclosure Agreement">Non-Disclosure Agreement</option>
                   </select>
-                  <div class="invalid-feedback">Please select a category.</div>
                 </div>
               </div>
             </div>
@@ -200,7 +197,7 @@ require base_path('views/user/legislations/agreements/styles.php');
             <div class="form-row">
               <div class="col-md-6 col-sm-12">
                 <div class="form-group">
-                  <label for="dateSigned" class="required">Date Signed</label>
+                  <label for="dateSigned">Date Signed</label>
                   <div class="input-group">
                     <input
                       type="text"
@@ -208,7 +205,6 @@ require base_path('views/user/legislations/agreements/styles.php');
                       id="dateSigned"
                       name="date_signed"
                       placeholder="MM/DD/YYYY"
-                      required
                       readonly />
                     <div class="input-group-append">
                       <span class="input-group-text" id="datePickerIcon">
@@ -216,7 +212,6 @@ require base_path('views/user/legislations/agreements/styles.php');
                       </span>
                     </div>
                   </div>
-                  <div class="invalid-feedback">Please select a date.</div>
                 </div>
               </div>
               <div class="col-md-6 col-sm-12">
@@ -306,21 +301,19 @@ require base_path('views/user/legislations/agreements/styles.php');
             <div class="form-row mb-2">
               <div class="col-md-6 col-sm-12">
                 <div class="form-group mb-2">
-                  <label for="editAgreements" class="required">Agreements</label>
+                  <label for="editAgreements">Agreements</label>
                   <input
                     type="text"
                     class="form-control"
                     id="editAgreements"
                     name="agreements"
-                    placeholder="Enter agreement details"
-                    required />
-                  <div class="invalid-feedback">Please enter agreement details.</div>
+                    placeholder="Enter agreement details" />
                 </div>
               </div>
               <div class="col-md-6 col-sm-12">
                 <div class="form-group mb-2">
-                  <label for="editCategory" class="required">Category</label>
-                  <select class="form-control" id="editCategory" name="category" required>
+                  <label for="editCategory">Category</label>
+                  <select class="form-control" id="editCategory" name="category">
                     <option value="">Select Category</option>
                     <option value="MOA / MOU">MOA / MOU</option>
                     <option value="Contract of Service">Contract of Service</option>
@@ -331,7 +324,6 @@ require base_path('views/user/legislations/agreements/styles.php');
                     <option value="Contract of Lease">Contract of Lease</option>
                     <option value="Non-Disclosure Agreement">Non-Disclosure Agreement</option>
                   </select>
-                  <div class="invalid-feedback">Please select a category.</div>
                 </div>
               </div>
             </div>
@@ -339,7 +331,7 @@ require base_path('views/user/legislations/agreements/styles.php');
             <div class="form-row mb-2">
               <div class="col-md-6 col-sm-12">
                 <div class="form-group mb-2">
-                  <label for="editDateSigned" class="required">Date Signed</label>
+                  <label for="editDateSigned">Date Signed</label>
                   <div class="input-group">
                     <input
                       type="text"
@@ -347,7 +339,6 @@ require base_path('views/user/legislations/agreements/styles.php');
                       id="editDateSigned"
                       name="date_signed"
                       placeholder="MM/DD/YYYY"
-                      required
                       readonly />
                     <div class="input-group-append">
                       <span class="input-group-text" id="editDatePickerIcon">
@@ -355,7 +346,6 @@ require base_path('views/user/legislations/agreements/styles.php');
                       </span>
                     </div>
                   </div>
-                  <div class="invalid-feedback">Please select a date.</div>
                 </div>
               </div>
               <div class="col-md-6 col-sm-12">

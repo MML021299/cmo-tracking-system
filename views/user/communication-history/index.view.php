@@ -1461,7 +1461,7 @@ $pageIcon = 'fas fa-history';
       const communicationId = row.data('communication-id');
 
       // Handle action_taken formatting
-      if (column === 'action_taken' && newValue !== '' && newValue !== 'RECORDED' && newValue !== 'ROUTED' && newValue !== 'FILE COPY' && newValue !== 'FOR APPROPRIATE ACTION') {
+      if (column === 'action_taken' && newValue !== '' && !newValue.startsWith('FORWARDED') && newValue !== 'RECORDED' &&  newValue !== 'ROUTED' && newValue !== 'FILE COPY' && newValue !== 'FOR APPROPRIATE ACTION') {
         newValue = newValue + ' ' + historyOffice;
       }
 
@@ -1773,7 +1773,8 @@ $pageIcon = 'fas fa-history';
               'document_type': 4, // 5th column
               'office': 5, // 6th column
               'particular': 6, // 7th column
-              'action_taken': 7 // 8th column
+              'file_copy': 7, // 8th column
+              'action_taken': 8 // 9th column
             };
 
             const colIndex = colIndexMap[mainColumn];

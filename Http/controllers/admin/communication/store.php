@@ -32,7 +32,7 @@ if (!empty($errors)) {
 
 try {
   // Combine date and time
-  $dateTime = $_POST['date'] . ' ' . $_POST['time'];
+  $dateTime = $_POST['date'] . ' ' . strtoupper($_POST['time']);
 
   // Get user info
   $user = $db->query("SELECT first_name, last_name FROM users WHERE id = :id", [

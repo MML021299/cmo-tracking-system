@@ -140,7 +140,7 @@
     const newRow = `
     <tr data-id="${newItemData.id}" data-deleted="${isDeleted}" data-particular="${newItemData.particular || ''}" class="table-fade-in">
       <td class="date-received">${newItemData.date_received || ''}</td>
-      <td class="time-received">${newItemData.time_received || ''}</td>
+      <td class="time-received">${newItemData.time_received.toUpperCase() || ''}</td>
       <td class="receiver">${newItemData.receiver || 'Received'}</td>
       <td class="reference-code">${newItemData.reference_code || ''}</td>
       <td class="document-type">${newItemData.document_type || ''}</td>
@@ -451,7 +451,7 @@
       newData.forEach((item, index) => {
         // Parse date and time
         const dateReceived = item.date_created ? item.date_created.substring(0, 10) : '';
-        const timeReceived = item.date_created ? item.date_created.substring(11, 8) : '';
+        const timeReceived = item.date_created ? item.date_created.substring(11, 8).toUpperCase() : '';
 
         // Create row HTML
         const rowHtml = `

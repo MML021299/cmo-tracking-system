@@ -98,6 +98,27 @@
     }
   }
 
+  // Function to reset delete modal state to default
+  function resetDeleteModalState() {
+    // Reset to default delete state
+    $('#modalActionTitle').text('Confirm Delete');
+    $('#modalActionText').text('Are you sure you want to delete this agreement?');
+    $('#deleteItemDetails').text('This action cannot be undone.');
+    $('#confirmButtonText').text('Delete');
+
+    // Reset icon to delete state
+    $('#modalActionIcon i').removeClass('fa-trash-restore text-success').addClass('fa-trash-alt text-danger');
+    $('#modalActionIcon').removeClass('restore-action-icon').addClass('delete-action-icon');
+
+    // Reset text classes
+    $('#modalActionText').removeClass('restore-action-text').addClass('delete-action-text');
+    $('#modalItemDetails').removeClass('restore-item-details').addClass('delete-item-details');
+
+    // Reset button
+    $('#confirmDeleteBtn').removeClass('btn-success').addClass('btn-danger');
+    $('#confirmDeleteBtn i').removeClass('fa-trash-restore').addClass('fa-trash');
+  }
+
   // Function to update table with animation (Communication-style)
   function updateTableWithAnimation(newData, showDeleted) {
     const table = $('#agreementsTable').DataTable();
@@ -143,9 +164,12 @@
         // Create row HTML
         const rowHtml = `
           <tr class="${rowClass} table-fade-in"
+              data-id="${item.id}"
               data-file="${fileUrl}"
               data-deleted="${isDeleted ? '1' : '0'}"
               data-date-signed="${item.date_signed || ''}"
+              data-agreement="${(item.agreements || '').replace(/"/g, '&quot;')}"
+              data-comments="${(item.comments || '').replace(/"/g, '&quot;')}"
               style="animation-delay: ${index * 0.05}s">
             <td>${item.agreements || ''}</td>
             <td>${item.category || ''}</td>
@@ -467,8 +491,9 @@
       const row = $(this).closest('tr');
       const isRestoreAction = $(this).data('deleted') == 1;
 
-      const agreements = row.find('td:eq(0)').text().trim();
-      const comments = row.find('td:eq(3)').text().trim();
+      // Get data from data attributes (stored in TR)
+      const agreements = row.data('agreement') || row.find('td:eq(0)').text().trim();
+      const comments = row.data('comments') || row.find('td:eq(3)').text().trim();
 
       window.itemToDelete = {
         id: agreementId,
@@ -478,8 +503,9 @@
         rowElement: row
       };
 
-      $('#deleteAgreement').text(agreements);
-      $('#deleteItemComments').text(comments);
+      // Set the text in the modal (will be truncated by CSS)
+      $('#deleteAgreement').text(agreements || '-');
+      $('#deleteItemComments').text(comments || '-');
 
       // Update modal based on action type
       const modalIcon = $('#modalActionIcon');
@@ -662,19 +688,7 @@
         },
         {
           title: "DATE SIGNED",
-          width: "120px",
-          // render: function(data, type, row) {
-          //   if (type === 'display') {
-          //     return data;
-          //   }
-          //   if (type === 'sort' || type === 'type') {
-          //     // For sorting, use the data-date-signed attribute
-          //     const rowNode = this.api().row(row).node();
-          //     const originalDate = $(rowNode).attr('data-date-signed');
-          //     return originalDate || data;
-          //   }
-          //   return data;
-          // }
+          width: "120px"
         },
         {
           title: "COMMENTS",
@@ -1145,6 +1159,11 @@
             showToast('success', response.message || `Agreement ${action} successfully!`);
             closeModalWithAnimation('#deleteConfirmModal');
 
+            // Reset modal state
+            setTimeout(() => {
+              resetDeleteModalState();
+            }, 300);
+
             // Refresh the table data
             fetchAgreementsData($('#showDeletedToggle').is(':checked'))
               .then(data => {
@@ -1192,6 +1211,9 @@
 
     $('#deleteModalCloseBtn, #deleteModalCancelBtn').on('click', function() {
       closeModalWithAnimation('#deleteConfirmModal');
+      setTimeout(() => {
+        resetDeleteModalState();
+      }, 300);
     });
 
     // Real-time validation

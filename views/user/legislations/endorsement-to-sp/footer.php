@@ -22,6 +22,13 @@
     }, 3000);
   }
 
+  // Function to truncate text with ellipsis (like Executive Orders page)
+  function truncateText(text, maxLength) {
+    if (!text) return '-';
+    if (text.length <= maxLength) return text;
+    return text.substring(0, maxLength) + '...';
+  }
+
   // Function to close modal with animation
   function closeModalWithAnimation(modalId) {
     const modal = $(modalId);
@@ -941,19 +948,23 @@
       const isRestoreAction = $(this).data('deleted') == 1;
 
       const date = row.find('td:eq(0)').text().trim();
-      const particular = row.find('td:eq(1)').text().trim();
+      let particular = row.find('td:eq(1)').text().trim();
+
+      // Truncate particular text to prevent overflow (like Executive Orders page)
+      const truncatedParticular = truncateText(particular, 100);
 
       window.itemToDelete = {
         id: endorsementId,
         date: date,
-        particular: particular,
+        particular: particular, // Store full text for reference
+        truncatedParticular: truncatedParticular, // Store truncated version for display
         isDeleted: isRestoreAction,
         rowElement: row
       };
 
-      // Set the values in the modal (already in MM/DD/YYYY format)
+      // Set the values in the modal (use truncated version for display)
       $('#deleteDate').text(date);
-      $('#deleteItemParticular').text(particular);
+      $('#deleteItemParticular').text(truncatedParticular);
 
       // Update modal based on action type
       const modalIcon = $('#modalActionIcon');

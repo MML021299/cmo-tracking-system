@@ -523,19 +523,24 @@
     font-weight: 600;
     display: block !important;
     /* Force display */
+    display: -webkit-box !important;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .item-comments {
     font-size: 1rem;
     line-height: 1.4;
     color: #495057;
-    display: -webkit-box;
+    display: block !important;
+    /* Force display */
+    display: -webkit-box !important;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
     text-overflow: ellipsis;
-    display: block !important;
-    /* Force display */
   }
 
   /* Comments preview styling */

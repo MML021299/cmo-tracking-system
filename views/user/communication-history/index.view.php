@@ -923,6 +923,20 @@ $pageIcon = 'fas fa-history';
     // Variable to track which row is currently in delete confirmation mode
     let currentDeleteRow = null;
 
+    // Variable to track which cell is currently in edit mode
+    let currentEditCell = null;
+
+    // Function to cancel any currently editing cell
+    function cancelCurrentEdit() {
+      if (currentEditCell) {
+        // Check if the cell is still in the DOM
+        if (currentEditCell.closest('tr').length > 0) {
+          cancelCellEdit(currentEditCell);
+        }
+        currentEditCell = null;
+      }
+    }
+
     // Handle view comment button
     $(document).on('click', '.view-comment-btn', function() {
       const comment = $(this).data('comment');
@@ -952,6 +966,8 @@ $pageIcon = 'fas fa-history';
       $('.history-dropdown-options').remove();
       // Reset delete tracking
       currentDeleteRow = null;
+      // Reset edit tracking
+      currentEditCell = null;
     });
 
     // Function to close history modal with animation
@@ -980,6 +996,8 @@ $pageIcon = 'fas fa-history';
             $('.history-dropdown-options').remove();
             // Reset delete tracking
             currentDeleteRow = null;
+            // Reset edit tracking
+            currentEditCell = null;
           }, 300);
         }, 200);
       }
@@ -1000,6 +1018,12 @@ $pageIcon = 'fas fa-history';
       if (cellContent.is(':hidden')) {
         return;
       }
+
+      // CANCEL ANY PREVIOUSLY EDITING CELL
+      cancelCurrentEdit();
+
+      // Set this as the current edit cell
+      currentEditCell = cell;
 
       // Enter edit mode
       cellContent.hide();
@@ -1031,6 +1055,12 @@ $pageIcon = 'fas fa-history';
       const cellContent = cell.find('.cell-content');
       const editInput = cell.find('.edit-input');
 
+      // CANCEL ANY PREVIOUSLY EDITING CELL
+      cancelCurrentEdit();
+
+      // Set this as the current edit cell
+      currentEditCell = cell;
+
       cellContent.hide();
       editInput.show();
 
@@ -1057,12 +1087,16 @@ $pageIcon = 'fas fa-history';
     $(document).on('click', '.save-btn', function(e) {
       e.stopPropagation();
       saveCellEdit($(this).closest('.editable-cell'));
+      // Clear current edit cell after save
+      currentEditCell = null;
     });
 
     // Handle cancel button
     $(document).on('click', '.cancel-btn', function(e) {
       e.stopPropagation();
       cancelCellEdit($(this).closest('.editable-cell'));
+      // Clear current edit cell after cancel
+      currentEditCell = null;
     });
 
     // Handle Enter key in edit mode
@@ -1070,15 +1104,22 @@ $pageIcon = 'fas fa-history';
       if (e.key === 'Enter' && !$(this).is('textarea')) {
         e.preventDefault();
         saveCellEdit($(this).closest('.editable-cell'));
+        // Clear current edit cell after save
+        currentEditCell = null;
       } else if (e.key === 'Escape') {
         e.preventDefault();
         cancelCellEdit($(this).closest('.editable-cell'));
+        // Clear current edit cell after cancel
+        currentEditCell = null;
       }
     });
 
     // Handle delete history button click - Show confirmation
     $(document).on('click', '.btn-delete-history', function(e) {
       e.stopPropagation();
+
+      // Cancel any active cell edit
+      cancelCurrentEdit();
 
       const button = $(this);
       const row = button.closest('tr');
@@ -1427,6 +1468,8 @@ $pageIcon = 'fas fa-history';
           dropdown.remove();
           cell.find('.dropdown-input-history').removeData('dropdown');
         }
+        // Remove the global click handler for dropdown
+        $(document).off('click.historyDropdown');
       } else {
         newValue = cell.find('.text-input').val();
       }
@@ -1461,7 +1504,7 @@ $pageIcon = 'fas fa-history';
       const communicationId = row.data('communication-id');
 
       // Handle action_taken formatting
-      if (column === 'action_taken' && newValue !== '' && !newValue.startsWith('FORWARDED') && newValue !== 'RECORDED' &&  newValue !== 'ROUTED' && newValue !== 'FILE COPY' && newValue !== 'FOR APPROPRIATE ACTION') {
+      if (column === 'action_taken' && newValue !== '' && !newValue.startsWith('FORWARDED') && newValue !== 'RECORDED' && newValue !== 'ROUTED' && newValue !== 'FILE COPY' && newValue !== 'FOR APPROPRIATE ACTION') {
         newValue = newValue + ' ' + historyOffice;
       }
 
@@ -1513,6 +1556,9 @@ $pageIcon = 'fas fa-history';
           cell.find('.cell-content').show();
           cell.find('.edit-input').hide();
 
+          // Clear current edit cell
+          currentEditCell = null;
+
           // Show success toast
           showToast('success', response.message || 'Updated successfully!');
         },
@@ -1527,6 +1573,8 @@ $pageIcon = 'fas fa-history';
 
           // Revert to original value
           cancelCellEdit(cell);
+          // Clear current edit cell
+          currentEditCell = null;
         }
       });
     }
@@ -1551,6 +1599,8 @@ $pageIcon = 'fas fa-history';
           dropdown.remove();
           cell.find('.dropdown-input-history').removeData('dropdown');
         }
+        // Remove the global click handler for dropdown
+        $(document).off('click.historyDropdown');
       } else {
         cell.find('.text-input').val(originalValue);
       }
@@ -1559,8 +1609,8 @@ $pageIcon = 'fas fa-history';
       cell.find('.cell-content').show();
       cell.find('.edit-input').hide();
 
-      // Remove any event handlers
-      $(document).off('click.historyDropdown');
+      // Clear current edit cell
+      currentEditCell = null;
     }
 
     // Update cell display after successful save - FIXED VERSION

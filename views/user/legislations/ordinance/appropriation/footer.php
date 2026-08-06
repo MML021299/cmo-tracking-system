@@ -1,4 +1,20 @@
 <script>
+  // Helper function to parse ordinance number and get ordering value
+  function getOrderingValue(ordinanceNo) {
+    if (!ordinanceNo) return '0000|0000';
+
+    // Extract series year (S. YYYY) or use '0000' if not found
+    let seriesMatch = ordinanceNo.match(/S\.\s*(\d{4})/i);
+    let seriesYear = seriesMatch ? seriesMatch[1] : '0000';
+
+    // Extract ordinance number (digits after NO.)
+    let numberMatch = ordinanceNo.match(/NO\.\s*(\d+)/i);
+    let ordinanceNumber = numberMatch ? numberMatch[1].padStart(4, '0') : '0000';
+
+    // Return combined string for sorting: seriesYear + ordinanceNumber
+    return seriesYear + '|' + ordinanceNumber;
+  }
+
   // Toast notification function
   function showToast(type, message) {
     const toastClass = type === 'success' ? 'alert-success' : 'alert-danger';
@@ -129,11 +145,15 @@
         // Format date for display (MM/DD/YYYY)
         const dateDisplay = formatDateForDisplay(item.date_received);
 
+        // Get ordering value for sorting
+        const orderingValue = getOrderingValue(item.order_number);
+
         // Create row HTML
         const rowHtml = `
           <tr class="table-fade-in"
               data-file="${fileUrl}"
               data-date-received="${item.date_received || ''}"
+              data-ordering="${orderingValue}"
               style="animation-delay: ${index * 0.05}s">
             <td>
               ${item.order_number}
@@ -398,6 +418,22 @@
       });
     }, 100);
 
+    // Custom sorting function for ordinance numbers
+    jQuery.fn.dataTable.ext.type.order['ordinance-pre'] = function(d) {
+      if (!d) return '0000|0000';
+
+      // Extract series year (S. YYYY) or use '0000' if not found
+      let seriesMatch = d.match(/S\.\s*(\d{4})/i);
+      let seriesYear = seriesMatch ? seriesMatch[1] : '0000';
+
+      // Extract ordinance number (digits after NO.)
+      let numberMatch = d.match(/NO\.\s*(\d+)/i);
+      let ordinanceNumber = numberMatch ? numberMatch[1].padStart(4, '0') : '0000';
+
+      // Return combined string for sorting: seriesYear + ordinanceNumber
+      return seriesYear + '|' + ordinanceNumber;
+    };
+
     // Custom sorting function for dates in MM/DD/YYYY format
     jQuery.fn.dataTable.ext.type.order['date-us-pre'] = function(d) {
       if (!d || d === 'N/A') {
@@ -434,7 +470,7 @@
         ["All", 10, 25, 50, 100]
       ],
       order: [
-        [0, 'desc'] // Sort by ORDINANCE NO. descending
+        [0, 'desc'] // Sort by ORDINANCE NO. descending using custom ordering
       ],
       language: {
         search: "",
@@ -455,6 +491,18 @@
         targets: '_all',
         orderable: false,
         searchable: true,
+      }, {
+        targets: [0], // Ordinance No. column - custom sorting
+        render: function(data, type, row) {
+          if (type === 'sort' || type === 'type') {
+            // For sorting, use the data-ordering attribute
+            const tr = $(this).closest('tr');
+            return tr.attr('data-ordering') || '0000|0000';
+          }
+          // For display, show the original ordinance number
+          return data;
+        },
+        type: 'ordinance' // Use custom ordinance sorting
       }, {
         targets: [2], // Date Received column - custom sorting
         render: function(data, type, row) {

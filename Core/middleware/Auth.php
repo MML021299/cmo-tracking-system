@@ -6,8 +6,8 @@ class Auth
 {
     public function handle()
     {
-        if (! $_SESSION['user'] ?? false) {
-            header('location: /');
+        if (!isset($_SESSION['user'])) {
+            header('Location: /');
             exit();
         }
 

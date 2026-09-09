@@ -3,6 +3,7 @@
 use Core\Session;
 use Core\ValidationException;
 
+session_name('CMOSESSID');
 session_start();
 
 const BASE_PATH = __DIR__ . '/../';

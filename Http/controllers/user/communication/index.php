@@ -121,7 +121,8 @@ if ($isAdmin && $showDeleted) {
 
 // Add search condition if search term exists
 if (!empty($search)) {
-    $whereConditions[] = "(reference_code LIKE :search 
+    $whereConditions[] = "(DATE(date_created) LIKE :search 
+        OR reference_code LIKE :search 
         OR document_type LIKE :search 
         OR office LIKE :search 
         OR particular LIKE :search 

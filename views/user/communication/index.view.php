@@ -89,7 +89,7 @@ require base_path('views/user/communication/styles.php');
         </thead>
         <tbody id="communicationTableBody">
           <?php foreach ($communication as $item): ?>
-            <tr data-id="<?php echo $item['id']; ?>" data-deleted="<?php echo $item['is_deleted']; ?>" data-particular="<?php echo htmlspecialchars($item['particular']); ?>" class="table-fade-in">
+            <tr data-id="<?php echo $item['id']; ?>" data-deleted="<?php echo $item['is_deleted']; ?>" data-particular="<?php echo htmlspecialchars($item['particular']); ?>" class="table-fade-in clickable-row">
               <?php
               $dateReceived = substr($item['date_created'], 0, 10);
               $timeReceived = substr($item['date_created'], 11, 8);
@@ -113,6 +113,9 @@ require base_path('views/user/communication/styles.php');
                       <i class="fas fa-edit"></i> Update
                     </button>
                   <?php endif; ?>
+                  <button class="btn btn-files btn-sm btn-transition" data-id="<?php echo $item['id']; ?>" title="Manage Files">
+                    <i class="fas fa-paperclip"></i> Files <span class="file-count-badge" data-id="<?php echo $item['id']; ?>"></span>
+                  </button>
                 </div>
               </td>
               <td>
@@ -1023,6 +1026,94 @@ require base_path('views/user/communication/styles.php');
               role="status"
               aria-hidden="true"
               style="display: none"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Communication Files Modal -->
+  <div
+    class="modal fade"
+    id="filesModal"
+    tabindex="-1"
+    role="dialog"
+    aria-labelledby="filesModalLabel"
+    aria-hidden="true"
+    data-backdrop="static"
+    data-keyboard="false">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="filesModalLabel">
+            <i class="fas fa-paperclip mr-2"></i>Communication Files
+          </h5>
+          <button type="button" class="close" id="filesModalCloseBtn" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <!-- Item Info Summary -->
+          <div class="files-item-summary mb-3">
+            <div class="row">
+              <div class="col-md-6 mb-1">
+                <small class="text-muted"><i class="fas fa-hashtag mr-1"></i>Reference:</small>
+                <strong id="filesItemReference">-</strong>
+              </div>
+              <div class="col-md-6 mb-1">
+                <small class="text-muted"><i class="fas fa-calendar mr-1"></i>Date:</small>
+                <strong id="filesItemDate">-</strong>
+              </div>
+              <div class="col-12">
+                <small class="text-muted"><i class="fas fa-file-alt mr-1"></i>Particular:</small>
+                <span id="filesItemParticular" class="d-block">-</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upload Section -->
+          <div class="upload-section mb-3">
+            <label class="font-weight-bold mb-2">
+              <i class="fas fa-cloud-upload-alt mr-1"></i>Upload New File
+            </label>
+            <div class="upload-dropzone" id="uploadDropzone">
+              <input type="file" id="fileUploadInput" multiple style="display: none;" />
+              <div class="upload-dropzone-content">
+                <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-2"></i>
+                <p class="mb-1"><strong>Click to upload</strong> or drag & drop files here</p>
+                <small class="text-muted">Max 20MB per file. All file types accepted.</small>
+              </div>
+              <div class="upload-progress" id="uploadProgress" style="display:none;">
+                <div class="progress">
+                  <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                </div>
+                <small class="upload-status-text mt-1 d-block"></small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Files List -->
+          <div class="files-list-section">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <label class="font-weight-bold mb-0">
+                <i class="fas fa-folder-open mr-1"></i>Uploaded Files
+                <span class="badge badge-primary ml-1" id="filesCountBadge">0</span>
+              </label>
+              <button class="btn btn-sm btn-outline-secondary" id="refreshFilesBtn" title="Refresh">
+                <i class="fas fa-sync-alt"></i>
+              </button>
+            </div>
+            <div class="files-list" id="filesList">
+              <div class="files-empty-state text-center py-4 text-muted">
+                <i class="fas fa-inbox fa-2x mb-2"></i>
+                <p class="mb-0">No files uploaded yet.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="filesModalCancelBtn">
+            <i class="fas fa-times mr-1"></i> Close
           </button>
         </div>
       </div>

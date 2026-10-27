@@ -26,6 +26,11 @@ $router->post('/communication/edit-direct', '/admin/communication/edit-direct.ph
 $router->post('/communication/delete', '/admin/communication/delete.php')->only('auth');
 $router->post('/communication/restore', '/admin/communication/restore.php')->only('admin');
 $router->post('/communication/update', '/admin/communication/update.php')->only('auth');
+$router->get('/communication/attachments', '/admin/communication/attachments/index.php')->only('auth');
+$router->post('/communication/attachments/upload', '/admin/communication/attachments/upload.php')->only('auth');
+$router->post('/communication/attachments/delete', '/admin/communication/attachments/delete.php')->only('auth');
+$router->get('/communication/attachments/count', '/admin/communication/attachments/count.php')->only('auth');
+$router->get('/communication/attachments/serve', '/admin/communication/attachments/serve.php')->only('auth');
 $router->post('/communication-history/delete', '/admin/communication-history/delete.php')->only('auth');
 
 $router->get('/executive-orders', '/user/executive-orders/index.php')->only('auth');

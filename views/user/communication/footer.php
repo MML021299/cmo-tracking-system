@@ -239,6 +239,9 @@
     }, 3000);
   }
 
+  // Expose showToast globally so the files module can reuse it
+  window.showToast = showToast;
+
   // Helper function to convert 12-hour time to 24-hour format for sorting
   function convertTimeTo24Hour(timeStr) {
     if (!timeStr) return 0;
@@ -760,7 +763,7 @@
     const period = adjustedHours >= 12 ? "PM" : "AM";
     const displayMinute = roundedMinutes.toString().padStart(2, "0");
     const defaultTime = `${displayHour}:${displayMinute} ${period}`;
-    
+
     $("#timeReceived").val(defaultTime);
 
     $("#dateReceived")
@@ -2406,6 +2409,554 @@
       e.preventDefault();
     }
   });
+</script>
+
+<script>
+  /* ============================================================
+   COMMUNICATION FILES MODAL
+   ============================================================ */
+  (function() {
+    const FILE_API = {
+      list: '/communication/attachments',
+      upload: '/communication/attachments/upload',
+      delete: '/communication/attachments/delete',
+      count: '/communication/attachments/count',
+      serve: '/communication/attachments/serve'
+    };
+
+    let currentCommId = null;
+    let currentRowElement = null;
+
+    // ---------- Helpers ----------
+    function formatBytes(bytes) {
+      bytes = Number(bytes) || 0;
+      if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(2) + ' GB';
+      if (bytes >= 1048576) return (bytes / 1048576).toFixed(2) + ' MB';
+      if (bytes >= 1024) return (bytes / 1024).toFixed(2) + ' KB';
+      return bytes + ' B';
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getFileIcon(ext) {
+      ext = (ext || '').toLowerCase();
+      const map = {
+        pdf: {
+          icon: 'fa-file-pdf',
+          color: '#dc3545'
+        },
+        doc: {
+          icon: 'fa-file-word',
+          color: '#2b579a'
+        },
+        docx: {
+          icon: 'fa-file-word',
+          color: '#2b579a'
+        },
+        xls: {
+          icon: 'fa-file-excel',
+          color: '#217346'
+        },
+        xlsx: {
+          icon: 'fa-file-excel',
+          color: '#217346'
+        },
+        ppt: {
+          icon: 'fa-file-powerpoint',
+          color: '#d24726'
+        },
+        pptx: {
+          icon: 'fa-file-powerpoint',
+          color: '#d24726'
+        },
+        zip: {
+          icon: 'fa-file-archive',
+          color: '#f0ad4e'
+        },
+        rar: {
+          icon: 'fa-file-archive',
+          color: '#f0ad4e'
+        },
+        '7z': {
+          icon: 'fa-file-archive',
+          color: '#f0ad4e'
+        },
+        jpg: {
+          icon: 'fa-file-image',
+          color: '#6f42c1'
+        },
+        jpeg: {
+          icon: 'fa-file-image',
+          color: '#6f42c1'
+        },
+        png: {
+          icon: 'fa-file-image',
+          color: '#6f42c1'
+        },
+        gif: {
+          icon: 'fa-file-image',
+          color: '#6f42c1'
+        },
+        webp: {
+          icon: 'fa-file-image',
+          color: '#6f42c1'
+        },
+        txt: {
+          icon: 'fa-file-alt',
+          color: '#6c757d'
+        },
+        csv: {
+          icon: 'fa-file-csv',
+          color: '#217346'
+        }
+      };
+      return map[ext] || {
+        icon: 'fa-file',
+        color: '#6c757d'
+      };
+    }
+
+    // ---------- Open modal ----------
+    function openFilesModal(commId, row) {
+      currentCommId = commId;
+      currentRowElement = row || null;
+
+      // Populate item summary from row
+      if (row) {
+        const $row = $(row);
+        $('#filesItemReference').text($row.find('.reference-code').text().trim() || '-');
+        $('#filesItemDate').text(
+          ($row.find('.date-received').text().trim() || '') + ' ' +
+          ($row.find('.time-received').text().trim() || '')
+        );
+        $('#filesItemParticular').text($row.find('.particular').text().trim() || '-');
+        $('#filesModalRefCode').text(
+          $row.find('.reference-code').text().trim() ?
+          '(' + $row.find('.reference-code').text().trim() + ')' : ''
+        );
+      } else {
+        $('#filesItemReference').text('-');
+        $('#filesItemDate').text('-');
+        $('#filesItemParticular').text('-');
+        $('#filesModalRefCode').text('');
+      }
+
+      // Reset UI
+      $('#filesList').html(
+        '<div class="files-empty-state text-center py-4 text-muted">' +
+        '<div class="spinner-border text-primary" role="status"></div>' +
+        '<p class="mb-0 mt-2">Loading files...</p></div>'
+      );
+      $('#filesCountBadge').text('0');
+      $('#uploadProgress').hide();
+      $('#fileUploadInput').val('');
+
+      // Show the modal
+      $('#filesModal').modal({
+        backdrop: 'static',
+        keyboard: false
+      });
+
+      // Load files
+      loadFiles(commId);
+    }
+
+    function closeFilesModal() {
+      const modal = $('#filesModal');
+      const backdrop = $('.modal-backdrop');
+      modal.addClass('closing');
+      backdrop.addClass('closing');
+      setTimeout(() => {
+        modal.modal('hide');
+        setTimeout(() => {
+          modal.removeClass('closing');
+          backdrop.removeClass('closing');
+          currentCommId = null;
+          currentRowElement = null;
+          $('#uploadProgress').hide();
+          $('#fileUploadInput').val('');
+        }, 250);
+      }, 150);
+    }
+
+    // ---------- Load files ----------
+    function loadFiles(commId) {
+      $.ajax({
+        url: FILE_API.list,
+        type: 'GET',
+        data: {
+          comm_id: commId
+        },
+        dataType: 'json',
+        success: function(resp) {
+          if (!resp.success) {
+            renderFilesError('Failed to load files.');
+            return;
+          }
+          renderFiles(resp.files || []);
+        },
+        error: function() {
+          renderFilesError('Failed to load files.');
+        }
+      });
+    }
+
+    function renderFilesError(msg) {
+      $('#filesList').html(
+        '<div class="text-center text-danger py-4">' +
+        '<i class="fas fa-exclamation-circle fa-2x mb-2"></i>' +
+        '<p class="mb-0">' + escapeHtml(msg) + '</p></div>'
+      );
+    }
+
+    function renderFiles(files) {
+      $('#filesCountBadge').text(files.length);
+
+      if (!files.length) {
+        $('#filesList').html(
+          '<div class="files-empty-state text-center py-4 text-muted">' +
+          '<i class="fas fa-inbox fa-2x mb-2"></i>' +
+          '<p class="mb-0">No files uploaded yet.</p></div>'
+        );
+        updateFileBadge(currentCommId, 0);
+        return;
+      }
+
+      let html = '<div class="files-grid">';
+      files.forEach(function(f) {
+        const icon = getFileIcon(f.file_extension);
+        const previewable = f.is_image || f.is_pdf;
+        const sizeText = f.formatted_size || formatBytes(f.file_size);
+        const viewUrl = FILE_API.serve + '?file_id=' + encodeURIComponent(f.id) + '&mode=inline';
+        const dlUrl = FILE_API.serve + '?file_id=' + encodeURIComponent(f.id) + '&mode=download';
+
+        html +=
+          '<div class="file-card" data-file-id="' + f.id + '">' +
+          '<div class="file-icon-col" style="color:' + icon.color + '">' +
+          '<i class="fas ' + icon.icon + ' fa-2x"></i>' +
+          '</div>' +
+          '<div class="file-info-col">' +
+          '<div class="file-name" title="' + escapeHtml(f.original_name) + '">' +
+          escapeHtml(f.original_name) +
+          '</div>' +
+          '<div class="file-meta">' +
+          '<span><i class="fas fa-hdd mr-1"></i>' + escapeHtml(sizeText) + '</span>' +
+          '<span class="ml-2"><i class="fas fa-user mr-1"></i>' + escapeHtml(f.uploaded_by || '-') + '</span>' +
+          '<span class="ml-2"><i class="fas fa-clock mr-1"></i>' + escapeHtml(f.uploaded_at || '-') + '</span>' +
+          '</div>' +
+          '</div>' +
+          '<div class="file-actions-col">' +
+          (previewable ?
+            '<button class="btn btn-xs btn-outline-primary btn-file-view" data-id="' + f.id + '" data-name="' + escapeHtml(f.original_name) + '" title="View">' +
+            '<i class="fas fa-eye"></i>' +
+            '</button>' : '') +
+          '<a class="btn btn-xs btn-outline-success" href="' + dlUrl + '" title="Download">' +
+          '<i class="fas fa-download"></i>' +
+          '</a>' +
+          '<button class="btn btn-xs btn-outline-danger btn-file-delete" data-id="' + f.id + '" data-name="' + escapeHtml(f.original_name) + '" title="Delete">' +
+          '<i class="fas fa-trash"></i>' +
+          '</button>' +
+          '</div>' +
+          '<div class="file-confirm-inline">' +
+          '<span class="file-confirm-text"><i class="fas fa-exclamation-triangle mr-1"></i>Delete this file?</span>' +
+          '<button type="button" class="btn btn-secondary btn-file-delete-cancel" data-id="' + f.id + '">Cancel</button>' +
+          '<button type="button" class="btn btn-danger btn-file-delete-confirm" data-id="' + f.id + '" data-name="' + escapeHtml(f.original_name) + '">Delete</button>' +
+          '</div>' +
+          '</div>';
+      });
+      html += '</div>';
+
+      $('#filesList').html(html);
+      updateFileBadge(currentCommId, files.length);
+    }
+
+    function updateFileBadge(commId, count) {
+      const $badge = $('.file-count-badge[data-id="' + commId + '"]');
+      if (!$badge.length) return;
+      if (count > 0) {
+        $badge.text(count).show();
+      } else {
+        $badge.text('').hide();
+      }
+    }
+
+    function uploadFiles(files) {
+      if (!currentCommId || !files || !files.length) return;
+
+      const fd = new FormData();
+      fd.append('comm_id', currentCommId);
+      for (let i = 0; i < files.length; i++) {
+        fd.append('files[]', files[i]);
+      }
+
+      const $progress = $('#uploadProgress');
+      const $bar = $progress.find('.progress-bar');
+      const $status = $progress.find('.upload-status-text');
+
+      $progress.show();
+      $bar.css('width', '0%').text('0%');
+      $status.removeClass('text-danger text-success').text('Uploading ' + files.length + ' file(s)...');
+
+      $.ajax({
+        url: FILE_API.upload,
+        type: 'POST',
+        data: fd,
+        processData: false,
+        contentType: false,
+        xhr: function() {
+          const xhr = new window.XMLHttpRequest();
+          xhr.upload.addEventListener('progress', function(e) {
+            if (e.lengthComputable) {
+              const pct = Math.round((e.loaded / e.total) * 100);
+              $bar.css('width', pct + '%').text(pct + '%');
+            }
+          }, false);
+          return xhr;
+        },
+        success: function(resp) {
+          if (resp.success) {
+            $bar.css('width', '100%').text('100%');
+            $status.addClass('text-success').text('Upload complete.');
+            loadFiles(currentCommId);
+            setTimeout(() => $progress.hide(), 1200);
+            if (typeof window.showToast === 'function') {
+              window.showToast('success', 'File(s) uploaded successfully!');
+            }
+          } else {
+            $status.addClass('text-danger').text(resp.error || 'Upload failed.');
+            if (typeof window.showToast === 'function') {
+              window.showToast('error', resp.error || 'Upload failed.');
+            }
+          }
+        },
+        error: function(xhr) {
+          let msg = 'Upload failed.';
+          try {
+            const r = JSON.parse(xhr.responseText);
+            if (r.error) msg = r.error;
+          } catch (e) {}
+          $status.addClass('text-danger').text(msg);
+          if (typeof window.showToast === 'function') {
+            window.showToast('error', msg);
+          }
+        },
+        complete: function() {
+          $('#fileUploadInput').val('');
+        }
+      });
+    }
+
+    function showInlineDeleteConfirm(fileId) {
+      // Revert any other confirm state first
+      revertAllInlineConfirms();
+      const $card = $('.file-card[data-file-id="' + fileId + '"]');
+      if (!$card.length) return;
+      $card.addClass('file-card-confirm');
+    }
+
+    function revertInlineDeleteConfirm(fileId) {
+      const $card = $('.file-card[data-file-id="' + fileId + '"]');
+      if (!$card.length) return;
+      $card.removeClass('file-card-confirm');
+    }
+
+    function revertAllInlineConfirms(exceptId) {
+      $('.file-card.file-card-confirm').each(function() {
+        const id = String($(this).data('file-id'));
+        if (exceptId != null && id === String(exceptId)) return;
+        $(this).removeClass('file-card-confirm');
+      });
+    }
+
+    function performDelete(fileId) {
+      const $card = $('.file-card[data-file-id="' + fileId + '"]');
+      const $confirmBtns = $card.find('.btn-file-delete-confirm, .btn-file-delete-cancel');
+      const $delBtn = $card.find('.btn-file-delete-confirm');
+      const originalHtml = $delBtn.html();
+
+      // Show loading on the confirm button, disable both while the request runs
+      $delBtn.html('<i class="fas fa-spinner fa-spin"></i>').prop('disabled', true);
+      $confirmBtns.prop('disabled', true);
+
+      $.ajax({
+        url: FILE_API.delete,
+        type: 'POST',
+        data: {
+          file_id: fileId
+        },
+        dataType: 'json',
+        success: function(resp) {
+          if (resp.success) {
+            if (typeof window.showToast === 'function') {
+              window.showToast('success', 'File deleted successfully.');
+            }
+            loadFiles(currentCommId);
+          } else {
+            if (typeof window.showToast === 'function') {
+              window.showToast('error', resp.error || 'Delete failed.');
+            }
+            $delBtn.html(originalHtml).prop('disabled', false);
+            $confirmBtns.prop('disabled', false);
+            revertInlineDeleteConfirm(fileId);
+          }
+        },
+        error: function() {
+          if (typeof window.showToast === 'function') {
+            window.showToast('error', 'Delete failed.');
+          }
+          $delBtn.html(originalHtml).prop('disabled', false);
+          $confirmBtns.prop('disabled', false);
+          revertInlineDeleteConfirm(fileId);
+        }
+      });
+    }
+
+    // ---------- Wire table buttons ----------
+    $(document).on('click', '.btn-files', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const id = $(this).data('id');
+      const row = $(this).closest('tr')[0];
+      openFilesModal(id, row);
+    });
+
+    // ---------- Modal wiring ----------
+    $('#filesModalCloseBtn, #filesModalCancelBtn').on('click', function(e) {
+      e.preventDefault();
+      closeFilesModal();
+    });
+
+    $('#refreshFilesBtn').on('click', function(e) {
+      e.preventDefault();
+      if (currentCommId) loadFiles(currentCommId);
+    });
+
+    // Dropzone
+    const dropzone = document.getElementById('uploadDropzone');
+    const fileInput = document.getElementById('fileUploadInput');
+
+    if (dropzone && fileInput) {
+      dropzone.addEventListener('click', function(e) {
+        // Ignore clicks on progress area
+        if (e.target.closest('#uploadProgress')) return;
+        fileInput.click();
+      });
+
+      fileInput.addEventListener('change', function() {
+        if (this.files && this.files.length) {
+          uploadFiles(this.files);
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach(function(evt) {
+        dropzone.addEventListener(evt, function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.add('dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach(function(evt) {
+        dropzone.addEventListener(evt, function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('dragover');
+        });
+      });
+      dropzone.addEventListener('drop', function(e) {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length) {
+          uploadFiles(dt.files);
+        }
+      });
+    }
+
+    // View file (image/pdf) in a new tab
+    $(document).on('click', '.btn-file-view', function(e) {
+      e.preventDefault();
+      const id = $(this).data('id');
+      const url = FILE_API.serve + '?file_id=' + encodeURIComponent(id) + '&mode=inline';
+      window.open(url, '_blank');
+    });
+
+    // Clicking the trash icon enters inline-confirm mode
+    $(document).on('click', '.btn-file-delete', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const id = $(this).data('id');
+      showInlineDeleteConfirm(id);
+    });
+
+    // Cancel the inline delete confirmation
+    $(document).on('click', '.btn-file-delete-cancel', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const id = $(this).data('id');
+      revertInlineDeleteConfirm(id);
+    });
+
+    // Confirm the inline delete
+    $(document).on('click', '.btn-file-delete-confirm', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const id = $(this).data('id');
+      performDelete(id);
+    });
+
+    $(document).on('keydown', function(e) {
+      if (e.key === 'Escape') {
+        revertAllInlineConfirms();
+      }
+    });
+
+    // ---------- Load file counts for current page ----------
+    function refreshFileCounts() {
+      const ids = [];
+      $('#communicationTableBody tr').each(function() {
+        const id = $(this).data('id');
+        if (id) ids.push(id);
+      });
+      if (!ids.length) return;
+      $.ajax({
+        url: FILE_API.count,
+        type: 'GET',
+        data: {
+          comm_ids: ids.join(',')
+        },
+        dataType: 'json',
+        success: function(resp) {
+          if (!resp.success) return;
+          const counts = resp.counts || {};
+          $('#communicationTableBody tr').each(function() {
+            const id = $(this).data('id');
+            if (!id) return;
+            updateFileBadge(id, counts[id] || counts[String(id)] || 0);
+          });
+        }
+      });
+    }
+
+    // Initial load
+    $(document).ready(refreshFileCounts);
+
+    // After pagination AJAX re-renders the table, counts need refreshing.
+    const tbodyEl = document.getElementById('communicationTableBody');
+    if (tbodyEl && window.MutationObserver) {
+      let t;
+      new MutationObserver(function() {
+        clearTimeout(t);
+        t = setTimeout(refreshFileCounts, 200);
+      }).observe(tbodyEl, {
+        childList: true
+      });
+    }
+  })();
 </script>
 
 </html>

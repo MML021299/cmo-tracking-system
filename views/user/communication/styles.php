@@ -2497,4 +2497,388 @@
       min-width: 28px;
     }
   }
+
+  /* ============================================ */
+  /* COMMUNICATION FILES MODAL */
+  /* ============================================ */
+  .btn-files {
+    background-color: #17a2b8;
+    border-color: #17a2b8;
+    color: white;
+  }
+
+  .btn-files:hover {
+    background-color: #138496;
+    border-color: #117a8b;
+    color: white;
+  }
+
+  .file-count-badge {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.35);
+    color: #fff;
+    font-size: 0.65rem;
+    padding: 0 5px;
+    border-radius: 8px;
+    margin-left: 3px;
+    line-height: 1.4;
+  }
+
+  .file-count-badge:empty {
+    display: none;
+  }
+
+  .files-item-summary {
+    background: #f8f9fa;
+    border-left: 3px solid var(--primary-blue);
+    border-radius: 6px;
+    padding: 12px 15px;
+  }
+
+  .upload-dropzone {
+    border: 2px dashed #c9d3df;
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: #fafbfc;
+  }
+
+  .upload-dropzone:hover,
+  .upload-dropzone.dragover {
+    border-color: var(--primary-blue);
+    background: #eef5ff;
+  }
+
+  .upload-dropzone.dragover {
+    transform: scale(1.01);
+  }
+
+  .upload-progress {
+    margin-top: 12px;
+  }
+
+  .upload-progress .progress {
+    height: 10px;
+    border-radius: 5px;
+    background: #e9ecef;
+  }
+
+  .upload-progress .progress-bar {
+    font-size: 0.7rem;
+    line-height: 10px;
+  }
+
+  .upload-status-text {
+    font-size: 0.8rem;
+  }
+
+  .files-list {
+    max-height: 420px;
+    overflow-y: auto;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    padding: 8px;
+    background: #fff;
+  }
+
+  .files-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .file-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    background: #fff;
+    transition: all 0.15s ease;
+  }
+
+  .file-card:hover {
+    background: #f8fbff;
+    border-color: #cfe1ff;
+    box-shadow: 0 2px 6px rgba(44, 128, 255, 0.08);
+  }
+
+  .file-icon-col {
+    flex: 0 0 40px;
+    text-align: center;
+  }
+
+  .file-info-col {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .file-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #212529;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .file-meta {
+    font-size: 0.72rem;
+    color: #6c757d;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .file-actions-col {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 4px;
+  }
+
+  .btn-xs {
+    padding: 3px 7px;
+    font-size: 0.75rem;
+    border-radius: 4px;
+    line-height: 1.2;
+  }
+
+  .files-empty-state i {
+    color: #adb5bd;
+  }
+
+  /* Scrollbar for files list */
+  .files-list::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .files-list::-webkit-scrollbar-track {
+    background: #f1f3f5;
+    border-radius: 4px;
+  }
+
+  .files-list::-webkit-scrollbar-thumb {
+    background: #c9d3df;
+    border-radius: 4px;
+  }
+
+  .files-list::-webkit-scrollbar-thumb:hover {
+    background: #a8b4c2;
+  }
+
+  /* Files modal mobile */
+  @media (max-width: 576px) {
+    .file-card {
+      flex-wrap: wrap;
+      padding: 8px 10px;
+    }
+
+    .file-meta {
+      white-space: normal;
+    }
+
+    .file-actions-col {
+      width: 100%;
+      justify-content: flex-end;
+      margin-top: 4px;
+    }
+
+    .file-name {
+      font-size: 0.85rem;
+    }
+  }
+
+  /* Files modal closing animation */
+  #filesModal.fade.closing .modal-dialog {
+    transform: translateY(-50px) scale(0.95);
+    opacity: 0;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.2s ease-out;
+  }
+
+  #filesModal .modal-dialog {
+    display: flex;
+    align-items: center;
+    max-height: calc(100dvh - 2rem);
+    margin: 1rem auto;
+  }
+
+  #filesModal .modal-content {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 2rem);
+    overflow: hidden;
+  }
+
+  #filesModal .modal-header,
+  #filesModal .modal-footer {
+    flex: 0 0 auto;
+  }
+
+  #filesModal .modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    min-height: 0;
+  }
+
+  #filesModal .modal-body::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  #filesModal .modal-body::-webkit-scrollbar-track {
+    background: #f1f3f5;
+    border-radius: 4px;
+  }
+
+  #filesModal .modal-body::-webkit-scrollbar-thumb {
+    background: #c9d3df;
+    border-radius: 4px;
+  }
+
+  #filesModal .modal-body::-webkit-scrollbar-thumb:hover {
+    background: #a8b4c2;
+  }
+
+  #filesModal .files-list {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  @media (max-width: 992px) {
+    #filesModal .modal-dialog,
+    #filesModal .modal-content {
+      max-height: calc(100dvh - 1.5rem);
+    }
+
+    #filesModal .modal-dialog {
+      margin: 0.75rem auto;
+    }
+  }
+
+  @media (max-width: 576px) {
+    #filesModal .modal-dialog {
+      margin: 0.5rem;
+      max-height: calc(100dvh - 1rem);
+      max-width: calc(100% - 1rem);
+    }
+
+    #filesModal .modal-content {
+      max-height: calc(100dvh - 1rem);
+      border-radius: 10px;
+    }
+
+    #filesModal .modal-body {
+      padding: 15px 12px;
+    }
+
+    #filesModal .modal-header,
+    #filesModal .modal-footer {
+      padding: 12px 15px;
+    }
+  }
+
+  @media (max-height: 500px) and (orientation: landscape) {
+    #filesModal .modal-dialog,
+    #filesModal .modal-content {
+      max-height: 95dvh;
+    }
+
+    #filesModal .modal-body {
+      padding: 10px 12px;
+    }
+  }
+
+  @supports not (max-height: 100dvh) {
+    #filesModal .modal-dialog,
+    #filesModal .modal-content {
+      max-height: calc(100vh - 2rem);
+    }
+
+    @media (max-width: 576px) {
+
+      #filesModal .modal-dialog,
+      #filesModal .modal-content {
+        max-height: calc(100vh - 1rem);
+      }
+    }
+  }
+
+  /* ============================================ */
+  /* FILE CARD INLINE DELETE CONFIRMATION */
+  /* ============================================ */
+  .file-card.file-card-confirm {
+    border-color: #f5c2c7;
+    background: #fff5f5;
+    box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.15);
+    transition: all 0.2s ease;
+  }
+
+  .file-card.file-card-confirm .file-actions-col {
+    display: none;
+  }
+
+  .file-confirm-inline {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    animation: fileConfirmFadeIn 0.2s ease-out;
+  }
+
+  .file-card.file-card-confirm .file-confirm-inline {
+    display: flex;
+  }
+
+  .file-confirm-text {
+    font-size: 0.78rem;
+    color: #842029;
+    font-weight: 600;
+    white-space: nowrap;
+    margin-right: 4px;
+  }
+
+  .file-confirm-inline .btn {
+    padding: 3px 8px;
+    font-size: 0.72rem;
+    border-radius: 4px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  @keyframes fileConfirmFadeIn {
+    from {
+      opacity: 0;
+      transform: translateX(6px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @media (max-width: 576px) {
+    .file-card.file-card-confirm {
+      flex-wrap: wrap;
+    }
+
+    .file-card.file-card-confirm .file-confirm-inline {
+      width: 100%;
+      justify-content: flex-end;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .file-confirm-text {
+      white-space: normal;
+      flex: 1 1 auto;
+      margin-right: 0;
+    }
+  }
 </style>

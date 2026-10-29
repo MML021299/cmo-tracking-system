@@ -74,7 +74,6 @@
     text-transform: uppercase !important;
   }
 
-  /* Exclude file links from uppercase (keep PDF filenames as is) */
   .content-area a[href*=".pdf"],
   .modal-body a[href*=".pdf"] {
     text-transform: none !important;
@@ -201,7 +200,7 @@
     }
   }
 
-  /* ========== TABLE ROW ANIMATIONS (Communication-style) ========== */
+  /* ========== TABLE ROW ANIMATIONS ========== */
   .table-fade-in {
     animation: fadeInRow 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
     opacity: 0;
@@ -236,7 +235,6 @@
     }
   }
 
-  /* Smooth table refresh animation (shimmer effect) */
   .table-refreshing {
     position: relative;
   }
@@ -269,7 +267,6 @@
     }
   }
 
-  /* Smooth button transition animation */
   .btn-transition {
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
   }
@@ -279,7 +276,7 @@
     box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
   }
 
-  /* ========== DELETE/RESTORE MODAL STYLES (from Agreements page) ========== */
+  /* ========== DELETE/RESTORE MODAL STYLES ========== */
   .action-icon {
     width: 80px;
     height: 80px;
@@ -290,7 +287,6 @@
     margin: 0 auto 20px;
   }
 
-  /* Delete action styles */
   .delete-action-icon {
     background: rgba(220, 53, 69, 0.1);
     animation: pulseWarning 2s infinite;
@@ -300,7 +296,6 @@
     color: #dc3545;
   }
 
-  /* Restore action styles */
   .restore-action-icon {
     background: rgba(40, 167, 69, 0.1);
     animation: pulseSuccess 2s infinite;
@@ -310,7 +305,6 @@
     color: var(--primary-green);
   }
 
-  /* Delete icon animation keyframes */
   @keyframes pulseWarning {
     0% {
       box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.4);
@@ -325,7 +319,6 @@
     }
   }
 
-  /* Restore icon animation keyframes */
   @keyframes pulseSuccess {
     0% {
       box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.4);
@@ -340,7 +333,6 @@
     }
   }
 
-  /* Action text styles */
   .action-text {
     font-size: 1.25rem;
     font-weight: 600;
@@ -354,7 +346,6 @@
     color: var(--primary-green);
   }
 
-  /* Item details styles */
   .item-details {
     background: #f8f9fa;
     border-radius: 8px;
@@ -390,7 +381,6 @@
     display: block !important;
   }
 
-  /* Update existing delete modal styles to use new classes */
   #deleteConfirmModal .btn-danger,
   #deleteConfirmModal .btn-success {
     border: none;
@@ -417,20 +407,17 @@
     box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
   }
 
-  /* Button active states */
   #deleteConfirmModal .btn:active {
     transform: translateY(0);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   }
 
-  /* Button disabled states */
   #deleteConfirmModal .btn:disabled {
     opacity: 0.65;
     transform: none;
     box-shadow: none;
   }
 
-  /* Button loading state */
   #deleteConfirmModal .btn-loading {
     position: relative;
   }
@@ -446,7 +433,6 @@
     transform: translateX(-50%);
   }
 
-  /* Delete Confirmation Modal Styles - UPDATED with animation */
   #deleteConfirmModal .modal-footer {
     padding: 16px 20px;
     border-top: 1px solid #e9ecef;
@@ -467,12 +453,10 @@
     justify-content: center;
   }
 
-  /* Increase gap between buttons */
   #deleteConfirmModal .modal-footer .d-flex {
     gap: 12px;
   }
 
-  /* Reduce icon size slightly */
   #deleteConfirmModal .btn i {
     font-size: 0.9rem;
   }
@@ -585,7 +569,6 @@
     background-color: var(--primary-dark-green);
   }
 
-  /* Toggle Loading State */
   .toggle-switch.loading .toggle-slider {
     background-color: #6c757d;
     animation: togglePulse 1.5s infinite;
@@ -766,7 +749,6 @@
     display: block;
   }
 
-  /* Export modal closing animation */
   #exportModal.fade.closing .modal-dialog {
     transform: translateY(-50px) scale(0.95);
     opacity: 0;
@@ -774,7 +756,6 @@
       opacity 0.2s ease-out;
   }
 
-  /* Datepicker input styles for export modal - matching Communication page */
   #exportModal .fc-datepicker-export-from,
   #exportModal .fc-datepicker-export-to {
     text-transform: uppercase !important;
@@ -799,7 +780,6 @@
     background-color: #e9f2ff;
   }
 
-  /* jQuery UI Datepicker Custom Styles for Export Modal - matching Communication page */
   .ui-datepicker {
     background: white;
     border: 1px solid #ced4da;
@@ -885,7 +865,7 @@
     color: #adb5bd;
   }
 
-  /* ========== FIX FOR DATATABLE ALIGNMENT ========== */
+  /* ========== DATATABLE ALIGNMENT ========== */
   .dataTables_scroll {
     position: relative;
     clear: both;
@@ -921,11 +901,9 @@
     table-layout: fixed !important;
   }
 
-  /* Ensure table has fixed layout for proper header-body alignment */
   #endorsementTable {
     table-layout: fixed !important;
     width: 100% !important;
-    border-collapse: separate;
     border-spacing: 0;
   }
 
@@ -935,9 +913,10 @@
     overflow-wrap: break-word;
   }
 
-  /* Fixed column widths for better alignment - UPDATED FOR 2-LINE HEADERS */
+  /* Fixed column widths - UPDATED: Actions narrower than Remarks */
   #endorsementTable th:nth-child(1),
   #endorsementTable td:nth-child(1) {
+    /* DATE */
     width: 100px !important;
     min-width: 100px !important;
     max-width: 100px !important;
@@ -945,12 +924,14 @@
 
   #endorsementTable th:nth-child(2),
   #endorsementTable td:nth-child(2) {
-    width: calc(100% - 390px) !important;
+    /* PARTICULAR(S) - takes remaining space */
+    width: calc(100% - 510px) !important;
     min-width: 200px !important;
   }
 
   #endorsementTable th:nth-child(3),
   #endorsementTable td:nth-child(3) {
+    /* DATE RECEIVED */
     width: 100px !important;
     min-width: 100px !important;
     max-width: 100px !important;
@@ -958,9 +939,18 @@
 
   #endorsementTable th:nth-child(4),
   #endorsementTable td:nth-child(4) {
-    width: 150px !important;
-    min-width: 150px !important;
-    max-width: 150px !important;
+    /* REMARKS - wider than Actions */
+    width: 200px !important;
+    min-width: 200px !important;
+    max-width: 200px !important;
+  }
+
+  #endorsementTable th:nth-child(5),
+  #endorsementTable td:nth-child(5) {
+    /* ACTIONS - narrower than Remarks */
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
   }
 
   /* ========== DATATABLE STYLES ========== */
@@ -1021,7 +1011,6 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   }
 
-  /* Deleted row styles */
   .table tbody tr.deleted-row {
     background-color: rgba(220, 53, 69, 0.05);
     opacity: 0.8;
@@ -1085,7 +1074,7 @@
     gap: 6px;
     flex-wrap: wrap;
     justify-content: center;
-    min-width: 120px;
+    min-width: 80px;
   }
 
   .btn-sm {
@@ -1105,7 +1094,6 @@
     border-color: #d39e00;
   }
 
-  /* Delete button (red for normal delete) */
   .btn-delete {
     background-color: #dc3545;
     border-color: #dc3545;
@@ -1117,7 +1105,6 @@
     border-color: #bd2130;
   }
 
-  /* UPDATED: Restore button in table - using same green as other buttons */
   .btn-delete[data-deleted="1"] {
     background-color: var(--primary-green);
     border-color: var(--primary-green);
@@ -1356,17 +1343,14 @@
     border-right: none;
   }
 
-  /* Ensure PARTICULAR(S) column is left-aligned */
   .table td:nth-child(2) {
     text-align: left;
   }
 
-  /* Ensure REMARKS column is left-aligned */
   .table td:nth-child(4) {
     text-align: left;
   }
 
-  /* DataTable scroll */
   .dataTables_scrollHead {
     overflow: hidden !important;
     position: sticky;
@@ -1382,7 +1366,6 @@
     width: 100% !important;
   }
 
-  /* Hide sorting button */
   th.sorting::after,
   th.sorting::before,
   th.sorting_asc::before,
@@ -1392,7 +1375,7 @@
     display: none !important;
   }
 
-  /* Responsive adjustments */
+  /* ========== RESPONSIVE ========== */
   @media (max-width: 1200px) {
     .table th {
       font-size: 0.7rem;
@@ -1438,7 +1421,7 @@
     }
 
     .action-buttons {
-      min-width: 100px;
+      min-width: 70px;
     }
 
     .action-buttons .btn {
@@ -1451,7 +1434,6 @@
       font-size: 0.6rem;
     }
 
-    /* Adjust column widths for mobile */
     #endorsementTable th:nth-child(1),
     #endorsementTable td:nth-child(1) {
       width: 80px !important;
@@ -1461,7 +1443,7 @@
 
     #endorsementTable th:nth-child(2),
     #endorsementTable td:nth-child(2) {
-      width: calc(100% - 260px) !important;
+      width: calc(100% - 400px) !important;
       min-width: 120px !important;
     }
 
@@ -1474,12 +1456,18 @@
 
     #endorsementTable th:nth-child(4),
     #endorsementTable td:nth-child(4) {
-      width: 100px !important;
-      min-width: 100px !important;
-      max-width: 100px !important;
+      width: 140px !important;
+      min-width: 140px !important;
+      max-width: 140px !important;
     }
 
-    /* Mobile toggle adjustments */
+    #endorsementTable th:nth-child(5),
+    #endorsementTable td:nth-child(5) {
+      width: 80px !important;
+      min-width: 80px !important;
+      max-width: 80px !important;
+    }
+
     .deleted-toggle-container {
       order: -1;
       margin-bottom: 10px;
@@ -1511,7 +1499,6 @@
       flex-wrap: wrap;
     }
 
-    /* Export button mobile adjustments */
     .dataTables_header_right {
       flex-wrap: wrap;
       width: 100%;
@@ -1529,7 +1516,6 @@
       order: 1;
     }
 
-    /* Mobile adjustments for delete modal */
     #deleteConfirmModal .modal-footer .d-flex {
       flex-direction: column;
       gap: 12px;
@@ -1562,7 +1548,6 @@
       font-size: 0.9rem;
     }
 
-    /* Adjust animations for mobile */
     @keyframes pulseWarning {
       0% {
         box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.4);
@@ -1607,7 +1592,7 @@
     .action-buttons {
       flex-direction: column;
       gap: 3px;
-      min-width: 80px;
+      min-width: 60px;
     }
 
     .action-buttons .btn {
@@ -1617,7 +1602,6 @@
       font-size: 0.6rem;
     }
 
-    /* Further adjust column widths for small screens */
     #endorsementTable th:nth-child(1),
     #endorsementTable td:nth-child(1) {
       width: 70px !important;
@@ -1627,7 +1611,7 @@
 
     #endorsementTable th:nth-child(2),
     #endorsementTable td:nth-child(2) {
-      width: calc(100% - 210px) !important;
+      width: calc(100% - 335px) !important;
       min-width: 100px !important;
     }
 
@@ -1640,6 +1624,13 @@
 
     #endorsementTable th:nth-child(4),
     #endorsementTable td:nth-child(4) {
+      width: 110px !important;
+      min-width: 110px !important;
+      max-width: 110px !important;
+    }
+
+    #endorsementTable th:nth-child(5),
+    #endorsementTable td:nth-child(5) {
       width: 70px !important;
       min-width: 70px !important;
       max-width: 70px !important;
@@ -1663,7 +1654,6 @@
       width: 100%;
     }
 
-    /* Mobile responsive styles for delete modal */
     #deleteConfirmModal .modal-dialog {
       margin: 10px;
     }
@@ -1694,7 +1684,6 @@
       font-size: 0.9rem;
     }
 
-    /* Mobile adjustments for delete icon */
     .action-icon {
       width: 50px;
       height: 50px;
@@ -1706,7 +1695,6 @@
     }
   }
 
-  /* Landscape orientation */
   @media (max-height: 500px) and (orientation: landscape) {
     .action-icon {
       width: 50px;
@@ -1716,6 +1704,104 @@
 
     .action-icon i {
       font-size: 1.5rem;
+    }
+  }
+
+  /* ============================================ */
+  /* PAGINATION STYLES */
+  /* ============================================ */
+  .pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 15px 0;
+    border-top: 1px solid #e9ecef;
+    margin-top: 10px;
+  }
+
+  .pagination-info {
+    font-size: 0.85rem;
+    color: #6c757d;
+  }
+
+  .pagination {
+    margin-bottom: 0;
+    gap: 4px;
+  }
+
+  .pagination .page-link {
+    color: #495057;
+    border: 1px solid #dee2e6;
+    border-radius: 4px !important;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    min-width: 36px;
+    text-align: center;
+  }
+
+  .pagination .page-link:hover {
+    background-color: #e9f2ff;
+    border-color: var(--primary-blue);
+    color: var(--primary-blue);
+    transform: translateY(-1px);
+  }
+
+  .pagination .page-item.active .page-link {
+    background-color: var(--primary-blue);
+    border-color: var(--primary-blue);
+    color: white;
+    box-shadow: 0 2px 6px rgba(44, 128, 255, 0.3);
+  }
+
+  .pagination .page-item.disabled .page-link {
+    color: #adb5bd;
+    pointer-events: none;
+    background-color: #f8f9fa;
+    border-color: #dee2e6;
+    opacity: 0.6;
+  }
+
+  .pagination .page-item:first-child .page-link,
+  .pagination .page-item:last-child .page-link {
+    font-size: 0.75rem;
+  }
+
+  /* Mobile pagination */
+  @media (max-width: 768px) {
+    .pagination-container {
+      flex-direction: column;
+      text-align: center;
+      gap: 10px;
+      padding: 10px 0;
+    }
+
+    .pagination-info {
+      font-size: 0.75rem;
+      order: 1;
+    }
+
+    .pagination {
+      order: 0;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .pagination .page-link {
+      padding: 5px 9px;
+      font-size: 0.75rem;
+      min-width: 32px;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .pagination .page-link {
+      padding: 4px 7px;
+      font-size: 0.7rem;
+      min-width: 28px;
     }
   }
 </style>

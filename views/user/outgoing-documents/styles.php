@@ -170,7 +170,6 @@
   #outgoingDocumentsTable {
     table-layout: fixed !important;
     width: 100% !important;
-    border-collapse: separate !important;
     border-spacing: 0 !important;
   }
 
@@ -1557,5 +1556,103 @@
     border-top: none;
     width: 100% !important;
     table-layout: fixed !important;
+  }
+
+  /* ============================================ */
+  /* PAGINATION STYLES */
+  /* ============================================ */
+  .pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 15px 0;
+    border-top: 1px solid #e9ecef;
+    margin-top: 10px;
+  }
+
+  .pagination-info {
+    font-size: 0.85rem;
+    color: #6c757d;
+  }
+
+  .pagination {
+    margin-bottom: 0;
+    gap: 4px;
+  }
+
+  .pagination .page-link {
+    color: #495057;
+    border: 1px solid #dee2e6;
+    border-radius: 4px !important;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    min-width: 36px;
+    text-align: center;
+  }
+
+  .pagination .page-link:hover {
+    background-color: #e9f2ff;
+    border-color: var(--primary-blue);
+    color: var(--primary-blue);
+    transform: translateY(-1px);
+  }
+
+  .pagination .page-item.active .page-link {
+    background-color: var(--primary-blue);
+    border-color: var(--primary-blue);
+    color: white;
+    box-shadow: 0 2px 6px rgba(44, 128, 255, 0.3);
+  }
+
+  .pagination .page-item.disabled .page-link {
+    color: #adb5bd;
+    pointer-events: none;
+    background-color: #f8f9fa;
+    border-color: #dee2e6;
+    opacity: 0.6;
+  }
+
+  .pagination .page-item:first-child .page-link,
+  .pagination .page-item:last-child .page-link {
+    font-size: 0.75rem;
+  }
+
+  /* Mobile pagination */
+  @media (max-width: 768px) {
+    .pagination-container {
+      flex-direction: column;
+      text-align: center;
+      gap: 10px;
+      padding: 10px 0;
+    }
+
+    .pagination-info {
+      font-size: 0.75rem;
+      order: 1;
+    }
+
+    .pagination {
+      order: 0;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .pagination .page-link {
+      padding: 5px 9px;
+      font-size: 0.75rem;
+      min-width: 32px;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .pagination .page-link {
+      padding: 4px 7px;
+      font-size: 0.7rem;
+      min-width: 28px;
+    }
   }
 </style>

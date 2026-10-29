@@ -22,12 +22,12 @@ require base_path('views/user/office-orders/styles.php');
       <div class="dataTables_header_left">
         <div class="dataTables_filter">
           <label>
-            Search:
-            <input type="search" placeholder="Search records..." />
+            SEARCH:
+            <input type="search" id="globalSearchInput" placeholder="SEARCH RECORDS..." value="<?php echo htmlspecialchars($pagination['search']); ?>" />
           </label>
         </div>
         <div class="year-filter-container">
-          <label class="year-filter-label">Year Filter:</label>
+          <label class="year-filter-label">YEAR FILTER:</label>
           <select class="year-filter-select" id="yearFilter">
             <option value="">All Years</option>
             <option value="2026">2026</option>
@@ -40,13 +40,13 @@ require base_path('views/user/office-orders/styles.php');
       </div>
       <div class="dataTables_header_right">
         <?php if ($isAdmin == 1): ?>
-          <!-- Toggle for showing deleted items (Admin only) - Communication style -->
+          <!-- Toggle for showing deleted items (Admin only) -->
           <div class="deleted-toggle-container">
             <label class="toggle-switch">
               <input type="checkbox" id="showDeletedToggle" <?php echo $showDeleted ? 'checked' : ''; ?>>
               <span class="toggle-slider"></span>
             </label>
-            <span class="toggle-label">Show Deleted</span>
+            <span class="toggle-label">SHOW DELETED</span>
           </div>
         <?php endif; ?>
         <button
@@ -55,12 +55,12 @@ require base_path('views/user/office-orders/styles.php');
           data-toggle="modal"
           data-target="#createOfficeOrderModal">
           <i class="fas fa-plus"></i>
-          <span>Create new office order</span>
+          <span>CREATE NEW OFFICE ORDER</span>
         </button>
         <!-- Export Dropdown -->
         <div class="export-dropdown-container">
           <div class="dropdown export-dropdown">
-            <button class="btn btn-export btn-sm dropdown-toggle" type="button" id="exportDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            <button class="btn btn-export btn-sm" type="button" id="exportDropdown" aria-haspopup="true" aria-expanded="false">
               <i class="fas fa-file-export"></i>
               <span>EXPORT</span>
             </button>
@@ -97,7 +97,7 @@ require base_path('views/user/office-orders/styles.php');
             <th>ACTIONS</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody id="officeOrdersTableBody">
           <?php foreach ($officeOrders as $item): ?>
             <?php
             $isDeleted = isset($item['is_deleted']) && $item['is_deleted'] == 1;
@@ -144,6 +144,70 @@ require base_path('views/user/office-orders/styles.php');
           <?php endforeach; ?>
         </tbody>
       </table>
+
+      <!-- Pagination Controls -->
+      <div class="pagination-container" id="paginationContainer">
+        <div class="pagination-info">
+          Showing <?php echo $pagination['total_records'] > 0 ? $pagination['offset'] + 1 : 0; ?> to
+          <?php echo min($pagination['offset'] + $pagination['per_page'], $pagination['total_records']); ?>
+          of <?php echo $pagination['total_records']; ?> entries
+          <?php if (!empty($pagination['search'])): ?>
+            (filtered from <?php echo $pagination['total_records']; ?> total entries)
+          <?php endif; ?>
+        </div>
+        <nav aria-label="Office orders table pagination">
+          <ul class="pagination" id="paginationList">
+            <!-- Previous Button -->
+            <li class="page-item <?php echo $pagination['current_page'] <= 1 ? 'disabled' : ''; ?>">
+              <a class="page-link" href="#" data-page="<?php echo $pagination['current_page'] - 1; ?>" aria-label="Previous">
+                <i class="fas fa-chevron-left"></i>
+              </a>
+            </li>
+
+            <?php
+            $currentPage = $pagination['current_page'];
+            $totalPages = $pagination['total_pages'];
+            $startPage = max(1, $currentPage - 2);
+            $endPage = min($totalPages, $currentPage + 2);
+
+            // Show first page if not in range
+            if ($startPage > 1): ?>
+              <li class="page-item">
+                <a class="page-link" href="#" data-page="1">1</a>
+              </li>
+              <?php if ($startPage > 2): ?>
+                <li class="page-item disabled">
+                  <span class="page-link">...</span>
+                </li>
+              <?php endif; ?>
+            <?php endif; ?>
+
+            <?php for ($i = $startPage; $i <= $endPage; $i++): ?>
+              <li class="page-item <?php echo $i == $currentPage ? 'active' : ''; ?>">
+                <a class="page-link" href="#" data-page="<?php echo $i; ?>"><?php echo $i; ?></a>
+              </li>
+            <?php endfor; ?>
+
+            <?php if ($endPage < $totalPages): ?>
+              <?php if ($endPage < $totalPages - 1): ?>
+                <li class="page-item disabled">
+                  <span class="page-link">...</span>
+                </li>
+              <?php endif; ?>
+              <li class="page-item">
+                <a class="page-link" href="#" data-page="<?php echo $totalPages; ?>"><?php echo $totalPages; ?></a>
+              </li>
+            <?php endif; ?>
+
+            <!-- Next Button -->
+            <li class="page-item <?php echo $pagination['current_page'] >= $pagination['total_pages'] ? 'disabled' : ''; ?>">
+              <a class="page-link" href="#" data-page="<?php echo $pagination['current_page'] + 1; ?>" aria-label="Next">
+                <i class="fas fa-chevron-right"></i>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
     </div>
   </div>
 

@@ -1,14 +1,36 @@
 <script>
-  // Toast notification function
+  // Pass PHP data to JavaScript
+  const paginationData = <?php echo json_encode($pagination); ?>;
+
+  // Make it globally available
+  window.paginationData = paginationData;
+
+  // ============================================
+  // TOAST NOTIFICATION
+  // ============================================
   function showToast(type, message) {
+    // Remove any existing toasts first
+    $('.desktop-alert').remove();
+
     const toastClass = type === 'success' ? 'alert-success' : 'alert-danger';
     const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
 
     const toast = $(`
-                <div class="alert ${toastClass}" style="position: fixed; top: 20px; right: 20px; z-index: 9999; max-width: 350px; padding: 12px 16px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); animation: fadeInRight 0.3s ease; border-left: ${type === 'success' ? '4px solid #28a745' : '4px solid #dc3545'};">
-                    <i class="fas ${icon} mr-2"></i>${message}
-                </div>
-            `).appendTo("body");
+        <div class="desktop-alert alert ${toastClass}">
+          <i class="fas ${icon} mr-2"></i>${message}
+        </div>
+      `).css({
+      position: "fixed",
+      top: "20px",
+      right: "20px",
+      "z-index": "9999",
+      "max-width": "350px",
+      padding: "12px 16px",
+      "border-radius": "8px",
+      "box-shadow": "0 4px 12px rgba(0,0,0,0.15)",
+      animation: "fadeInRight 0.3s ease",
+      "border-left": type === 'success' ? "4px solid #28a745" : "4px solid #dc3545",
+    }).appendTo("body");
 
     setTimeout(() => {
       toast.fadeOut(300, function() {
@@ -17,7 +39,11 @@
     }, 3000);
   }
 
-  // Function to close modal with animation
+  window.showToast = showToast;
+
+  // ============================================
+  // MODAL HELPERS
+  // ============================================
   function closeModalWithAnimation(modalId) {
     const modal = $(modalId);
     const backdrop = $('.modal-backdrop');
@@ -35,23 +61,36 @@
     }, 200);
   }
 
-  // Function to show/hide table loading overlay with animation
+  // ============================================
+  // TABLE LOADING OVERLAY
+  // ============================================
   function showTableLoading() {
     const overlay = $('.table-loading-overlay');
-    overlay.css('display', 'flex');
-    setTimeout(() => {
-      overlay.addClass('active');
-    }, 10);
+    if (overlay.length) {
+      overlay.css('display', 'flex').hide().fadeIn(200);
+    }
   }
 
   function hideTableLoading() {
     const overlay = $('.table-loading-overlay');
-    overlay.removeClass('active');
-    setTimeout(() => {
-      overlay.css('display', 'none');
-    }, 300);
+    if (overlay.length) {
+      overlay.fadeOut(200, function() {
+        $(this).css('display', 'none');
+      });
+    }
   }
 
+  // Animate table rows
+  function animateTableRows() {
+    $('#ordinanceTableBody tr').each(function(index) {
+      $(this).addClass('table-fade-in');
+      $(this).css('animation-delay', `${index * 0.05}s`);
+    });
+  }
+
+  // ============================================
+  // DATE FORMAT HELPERS
+  // ============================================
   // Function to convert date format from YYYY-MM-DD to MM/DD/YYYY
   function formatDateForDisplay(dateStr) {
     if (!dateStr) return 'N/A';
@@ -94,163 +133,167 @@
     return dateStr; // Return original if format doesn't match
   }
 
-  // Function to update table with animation (Communication-style)
-  function updateTableWithAnimation(newData) {
-    const table = $('#ordinanceTable').DataTable();
-    const tbody = $('#ordinanceTable tbody');
-    const tableContainer = $('.table-responsive');
+  // ============================================
+  // PAGINATION FUNCTIONALITY
+  // ============================================
 
-    // Show loading overlay with animation
+  // Function to load a specific page via AJAX
+  function loadPage(page, search = '') {
+    const url = new URL(window.location.href);
+    url.searchParams.set('page', page);
+    if (search) {
+      url.searchParams.set('search', search);
+    } else {
+      url.searchParams.delete('search');
+    }
+
+    // Show loading overlay
     showTableLoading();
 
-    // Clear existing rows with fade-out animation
-    table.rows().every(function(rowIdx, tableLoop, rowLoop) {
-      const node = this.node();
-      $(node).addClass('table-fade-out');
-    });
+    // Fetch the page
+    $.ajax({
+      url: url.toString(),
+      type: 'GET',
+      dataType: 'html',
+      // Send AJAX header so server knows to apply search
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      success: function(response) {
+        // Parse the response
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(response, 'text/html');
 
-    // Wait for fade-out animation to complete
-    setTimeout(() => {
-      // Clear the table
-      table.clear();
+        // Extract the table body
+        const newTableBody = doc.querySelector('#ordinanceTableBody');
+        if (newTableBody) {
+          // Update table body
+          $('#ordinanceTableBody').html(newTableBody.innerHTML);
+        }
 
-      // Add new rows with fade-in animation
-      newData.forEach((item, index) => {
-        const fileUrl = item.document_file ? '/uploads/legislations/ordinances/general/' + item.document_file : '';
+        // Update pagination info
+        const newPaginationInfo = doc.querySelector('.pagination-info');
+        if (newPaginationInfo) {
+          $('.pagination-info').html(newPaginationInfo.innerHTML);
+        }
 
-        // Format comments for display
-        const commentsDisplay = item.comments ?
-          `<span class="comments-preview" title="${item.comments}">` +
-          item.comments.substring(0, 50) +
-          (item.comments.length > 50 ? '...' : '') +
-          '</span>' :
-          '<span class="text-muted"></span>';
+        // Update pagination list
+        const newPaginationList = doc.querySelector('#paginationList');
+        if (newPaginationList) {
+          $('#paginationList').html(newPaginationList.innerHTML);
+        }
 
-        // Format date for display (MM/DD/YYYY)
-        const dateDisplay = formatDateForDisplay(item.date_received);
+        // Only update search input value if user is NOT currently typing in it
+        const searchInput = document.getElementById('globalSearchInput');
+        const isSearchInputFocused = document.activeElement === searchInput;
 
-        // Create row HTML
-        const rowHtml = `
-          <tr class="table-fade-in"
-              data-file="${fileUrl}"
-              data-date-received="${item.date_received || ''}"
-              style="animation-delay: ${index * 0.05}s">
-            <td>
-              ${item.order_number}
-            </td>
-            <td>${item.particular}</td>
-            <td>${dateDisplay}</td>
-            <td>${commentsDisplay}</td>
-            <td>
-              <div class="action-buttons">
-                <button class="btn btn-edit btn-sm btn-transition" data-id="${item.id}">
-                  <i class="fas fa-edit"></i> Edit
-                </button>
-              </div>
-            </td>
-          </tr>
-        `;
+        if (!isSearchInputFocused) {
+          const newSearchInput = doc.querySelector('#globalSearchInput');
+          if (newSearchInput) {
+            $('#globalSearchInput').val(newSearchInput.value);
+          }
+        }
 
-        // Add row to DataTable
-        table.row.add($(rowHtml));
-      });
+        // Update URL without reloading
+        window.history.pushState({}, '', url.toString());
 
-      // Draw the table
-      table.draw();
-
-      // Force column adjustment after draw with a slight delay to ensure DOM is updated
-      setTimeout(() => {
-        table.columns.adjust().draw();
-
-        // Remove loading overlay with animation
+        // Hide loading overlay
         hideTableLoading();
 
-        // Re-attach event handlers
+        // Re-attach event handlers and add animations
         attachRowEventHandlers();
+        animateTableRows();
 
-        // Add hover effects to buttons
-        $('.btn-transition').hover(
-          function() {
-            $(this).addClass('hover');
-          },
-          function() {
-            $(this).removeClass('hover');
+        // Update global pagination data
+        const newPaginationScript = doc.querySelector('script:last-of-type');
+        if (newPaginationScript) {
+          const paginationMatch = newPaginationScript.textContent.match(/const paginationData = (.+?);/);
+          if (paginationMatch) {
+            try {
+              window.paginationData = JSON.parse(paginationMatch[1]);
+            } catch (e) {
+              console.error('Error parsing pagination data:', e);
+            }
           }
-        );
-      }, 100);
-    }, 400);
-  }
-
-  // Function to fetch data via AJAX with loading animation
-  function fetchOrdinancesData() {
-    return new Promise((resolve, reject) => {
-      // Add shimmer effect to table
-      $('#ordinanceTable').addClass('table-refreshing');
-
-      $.ajax({
-        url: window.location.pathname,
-        type: 'GET',
-        dataType: 'html',
-        success: function(response) {
-          // Parse the response to extract table data
-          const parser = new DOMParser();
-          const doc = parser.parseFromString(response, 'text/html');
-          const rows = doc.querySelectorAll('#ordinanceTable tbody tr');
-
-          const data = Array.from(rows).map(row => {
-            const ordinanceNumberCell = row.querySelector('td:first-child');
-            let ordinanceNumber = '';
-            if (ordinanceNumberCell) {
-              // Get only the text content, excluding any HTML (like badges)
-              ordinanceNumber = Array.from(ordinanceNumberCell.childNodes)
-                .filter(node => node.nodeType === Node.TEXT_NODE)
-                .map(node => node.textContent)
-                .join('')
-                .trim();
-            }
-
-            // Get comments cell (4th column)
-            const commentsCell = row.querySelector('td:nth-child(4)');
-            let comments = '';
-            if (commentsCell) {
-              const commentsPreview = commentsCell.querySelector('.comments-preview');
-              if (commentsPreview) {
-                comments = commentsPreview.getAttribute('title') || commentsPreview.textContent;
-              } else {
-                comments = commentsCell.textContent.trim();
-              }
-            }
-
-            // Get date from data attribute (YYYY-MM-DD format)
-            const dateReceived = row.getAttribute('data-date-received') || '';
-
-            return {
-              id: row.querySelector('.btn-edit')?.getAttribute('data-id') || '',
-              order_number: ordinanceNumber,
-              particular: row.querySelector('td:nth-child(2)')?.textContent || '',
-              date_received: dateReceived,
-              comments: comments === 'No comments' ? '' : comments,
-              document_file: row.getAttribute('data-file')?.split('/').pop() || ''
-            };
-          });
-
-          // Remove shimmer effect
-          setTimeout(() => {
-            $('#ordinanceTable').removeClass('table-refreshing');
-          }, 500);
-
-          resolve(data);
-        },
-        error: function(xhr, status, error) {
-          // Remove shimmer effect on error
-          $('#ordinanceTable').removeClass('table-refreshing');
-          reject(error);
         }
-      });
+
+        // Re-apply year filter if set
+        const year = $('#yearFilter').val();
+        if (year) {
+          applyYearFilter(year);
+        }
+      },
+      error: function(xhr, status, error) {
+        console.error('Error loading page:', error);
+        hideTableLoading();
+        showToast('error', 'Failed to load page. Please try again.');
+      }
     });
   }
 
-  // Function to attach event handlers to table rows
+  // Handle pagination link clicks
+  $(document).on('click', '#paginationList .page-link', function(e) {
+    e.preventDefault();
+
+    const pageItem = $(this).closest('.page-item');
+    if (pageItem.hasClass('disabled') || pageItem.hasClass('active')) {
+      return;
+    }
+
+    const page = $(this).data('page');
+    if (page) {
+      const search = $('#globalSearchInput').val().trim();
+      loadPage(page, search);
+    }
+  });
+
+  // Handle search input
+  let searchTimeout;
+  $('#globalSearchInput').on('input', function() {
+    clearTimeout(searchTimeout);
+    const searchValue = $(this).val().trim();
+
+    searchTimeout = setTimeout(() => {
+      // Reset to page 1 when searching
+      loadPage(1, searchValue);
+    }, 500); // Debounce 500ms
+  });
+
+  // Handle search on Enter key
+  $('#globalSearchInput').on('keypress', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      clearTimeout(searchTimeout);
+      const searchValue = $(this).val().trim();
+      loadPage(1, searchValue);
+    }
+  });
+
+  // ============================================
+  // YEAR FILTER - Applied client-side on current page
+  // ============================================
+  function applyYearFilter(year) {
+    $('#ordinanceTableBody tr').each(function() {
+      if (!year) {
+        $(this).show();
+        return;
+      }
+      const dateStr = $(this).data('date-received') || '';
+      if (dateStr && String(dateStr).substring(0, 4) === year) {
+        $(this).show();
+      } else {
+        $(this).hide();
+      }
+    });
+  }
+
+  $(document).on('change', '#yearFilter', function() {
+    applyYearFilter($(this).val());
+  });
+
+  // ============================================
+  // ROW EVENT HANDLERS
+  // ============================================
   function attachRowEventHandlers() {
     // Handle row click to open file
     $('#ordinanceTable tbody').off('click', 'tr').on('click', 'tr', function(e) {
@@ -274,29 +317,11 @@
       const ordinanceId = $(this).data('id');
       const row = $(this).closest('tr');
 
-      // Get data from table
-      const ordinanceNoCell = row.find('td:eq(0)');
-      const ordinanceNo = ordinanceNoCell.contents().filter(function() {
-        return this.nodeType === 3; // Get text nodes only
-      }).text().trim();
-      const particular = row.find('td:eq(1)').text().trim();
-
-      // Get date from data attribute (YYYY-MM-DD format)
+      // Get data from row data attributes (more reliable than parsing cells)
+      const ordinanceNo = row.attr('data-order-number') || '';
+      const particular = row.attr('data-particular') || '';
       const dateReceived = row.attr('data-date-received') || '';
-
-      // Get comments (handle both full text and preview)
-      const commentsCell = row.find('td:eq(3)');
-      let comments = '';
-      const commentsPreview = commentsCell.find('.comments-preview');
-      if (commentsPreview.length > 0) {
-        comments = commentsPreview.attr('title') || commentsPreview.text();
-      } else {
-        comments = commentsCell.text().trim();
-        if (comments === 'No comments') {
-          comments = '';
-        }
-      }
-
+      const comments = row.attr('data-comments') || '';
       const fileUrl = row.attr('data-file');
 
       // Populate edit form
@@ -332,9 +357,12 @@
     });
   }
 
+  // ============================================
+  // DATE PICKERS
+  // ============================================
   function initializeEditDatepicker() {
     $('#editDateReceived').datepicker({
-      dateFormat: 'mm/dd/yy', // Changed to MM/DD/YYYY format
+      dateFormat: 'mm/dd/yy', // MM/DD/YYYY format
       changeMonth: true,
       changeYear: true,
       yearRange: '2020:2030',
@@ -348,16 +376,27 @@
     });
   }
 
-  // Auto-uppercase input fields as user types
-  function setupAutoUppercase() {
-    $('.content-area input[type="text"], .content-area textarea, .modal-body input[type="text"], .modal-body textarea').on('input', function() {
-      const start = this.selectionStart;
-      const end = this.selectionEnd;
-      $(this).val($(this).val().toUpperCase());
-      this.setSelectionRange(start, end);
-    });
+  function initializeCreateDatepicker() {
+    $('#dateReceived').datepicker({
+      dateFormat: 'mm/dd/yy', // MM/DD/YYYY format
+      changeMonth: true,
+      changeYear: true,
+      yearRange: '2020:2030',
+      beforeShow: function(input, inst) {
+        setTimeout(function() {
+          inst.dpDiv.css({
+            'z-index': '1060'
+          });
+        }, 0);
+      }
+    }).datepicker('setDate', new Date());
+  }
 
-    $('.content-area input[type="text"], .content-area textarea, .modal-body input[type="text"], .modal-body textarea').on('keyup', function() {
+  // ============================================
+  // AUTO-UPPERCASE INPUTS
+  // ============================================
+  function setupAutoUppercase() {
+    $('.content-area input[type="text"], .content-area textarea, .modal-body input[type="text"], .modal-body textarea').off('input').on('input', function() {
       const start = this.selectionStart;
       const end = this.selectionEnd;
       $(this).val($(this).val().toUpperCase());
@@ -370,249 +409,34 @@
     });
   }
 
-  // Function to ensure table columns are properly aligned
-  function fixTableAlignment() {
-    if (window.ordinanceTable) {
-      // Force column adjustment with multiple attempts to ensure proper alignment
-      setTimeout(() => {
-        window.ordinanceTable.columns.adjust().draw();
-      }, 50);
-
-      setTimeout(() => {
-        window.ordinanceTable.columns.adjust().draw();
-      }, 150);
-
-      setTimeout(() => {
-        window.ordinanceTable.columns.adjust().draw();
-      }, 300);
-    }
-  }
-
-  // Initialize DataTable with Communication-style animations
-  $(document).ready(function() {
-    // Animate initial rows
-    setTimeout(() => {
-      $('#ordinanceTable tbody tr').each(function(index) {
-        $(this).addClass('table-fade-in');
-        $(this).css('animation-delay', `${index * 0.05}s`);
-      });
-    }, 100);
-
-    // Custom sorting function for dates in MM/DD/YYYY format
-    jQuery.fn.dataTable.ext.type.order['date-us-pre'] = function(d) {
-      if (!d) {
-        return 0;
-      }
-
-      try {
-        // Parse MM/DD/YYYY format
-        const parts = d.split('/');
-        if (parts.length === 3) {
-          const month = parseInt(parts[0], 10);
-          const day = parseInt(parts[1], 10);
-          const year = parseInt(parts[2], 10);
-
-          // Create a date object for comparison
-          return new Date(year, month - 1, day).getTime();
-        }
-      } catch (e) {
-        console.error('Error parsing date for sorting:', e);
-      }
-
-      return 0;
-    };
-
-    // Store DataTable instance globally for easy access
-    window.ordinanceTable = $('#ordinanceTable').DataTable({
-      destroy: true,
-      dom: '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>' +
-        '<"row"<"col-sm-12"tr>>' +
-        '<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
-      pageLength: -1,
-      lengthMenu: [
-        [-1, 10, 25, 50, 100],
-        ["All", 10, 25, 50, 100]
-      ],
-      order: [
-        [0, 'desc'] // Sort by ORDINANCE NO. descending
-      ],
-      language: {
-        search: "",
-        searchPlaceholder: "Search records...",
-        lengthMenu: "Show _MENU_ entries",
-        info: "Showing _START_ to _END_ of _TOTAL_ entries",
-        infoEmpty: "Showing 0 to 0 of 0 entries",
-        infoFiltered: "(filtered from _MAX_ total entries)",
-        emptyTable: "No ordinances found",
-        paginate: {
-          first: "First",
-          last: "Last",
-          next: "Next",
-          previous: "Previous",
-        },
-      },
-      columnDefs: [{
-        targets: '_all',
-        orderable: false,
-        searchable: true,
-      }, {
-        targets: [2], // Date Received column - custom sorting
-        render: function(data, type, row) {
-          if (type === 'sort' || type === 'type') {
-            // For sorting, use the data-date-received attribute (YYYY-MM-DD format)
-            const tr = $(this).closest('tr');
-            const dateStr = tr.attr('data-date-received') || '';
-            return formatDateForServer(dateStr) || '';
-          }
-          // For display, show MM/DD/YYYY format
-          return data;
-        },
-        type: 'date' // Treat as date for sorting
-      }, {
-        targets: [4], // Actions column (5th column)
-        searchable: false,
-        orderable: false,
-        width: '140px'
-      }],
-      scrollX: false, // DISABLED to prevent misalignment
-      autoWidth: true, // Let table adjust width automatically
-      fixedHeader: true,
-      responsive: true,
-      initComplete: function(settings, json) {
-        // Remove sorting classes from headers
-        $('.sorting, .sorting_asc, .sorting_desc').removeClass('sorting sorting_asc sorting_desc');
-        $('#ordinanceTable thead th').css('cursor', 'default');
-
-        // Force column width recalculation after initialization
-        setTimeout(() => {
-          this.api().columns.adjust().draw();
-        }, 100);
-
-        setTimeout(() => {
-          this.api().columns.adjust().draw();
-        }, 300);
-      },
-      drawCallback: function(settings) {
-        // Add animation to new rows after search/sort/pagination
-        setTimeout(() => {
-          $('#ordinanceTable tbody tr').each(function(index) {
-            if (!$(this).hasClass('table-fade-in')) {
-              $(this).addClass('table-fade-in');
-              $(this).css('animation-delay', `${index * 0.03}s`);
-            }
-          });
-        }, 50);
-
-        // Re-attach event handlers after each draw
-        attachRowEventHandlers();
-
-        // Ensure proper column alignment
-        setTimeout(() => {
-          this.api().columns.adjust();
-        }, 50);
-      }
-    });
-
-    // Fix table alignment after everything is loaded
-    setTimeout(fixTableAlignment, 500);
-
-    // Also fix on window load (after all images/fonts are loaded)
-    $(window).on('load', function() {
-      fixTableAlignment();
-    });
-
+  // ============================================
+  // MAIN INITIALIZATION
+  // ============================================
+  function initializeGeneralOrdinancePage() {
     // Setup auto-uppercase
     setupAutoUppercase();
 
-    // Custom search functionality with animation
-    $('.dataTables_filter input').on('keyup', function() {
-      const searchValue = this.value;
-
-      // Add searching animation
-      if (searchValue.length > 0) {
-        $('#ordinanceTable').addClass('table-refreshing');
-      }
-
-      // Debounce the search
-      clearTimeout(window.searchTimeout);
-      window.searchTimeout = setTimeout(() => {
-        ordinanceTable.search(searchValue).draw();
-
-        // Remove searching animation after delay
-        setTimeout(() => {
-          $('#ordinanceTable').removeClass('table-refreshing');
-        }, 500);
-      }, 300);
-    });
-
-    // Year filter functionality - Updated for MM/DD/YYYY format
-    let yearFilterApplied = false;
-    $('#yearFilter').on('change', function() {
-      const year = $(this).val();
-
-      // Clear any existing year filter
-      if (yearFilterApplied) {
-        $.fn.dataTable.ext.search.pop();
-        yearFilterApplied = false;
-      }
-
-      if (year) {
-        $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
-          const row = ordinanceTable.row(dataIndex).node();
-          const dateStr = $(row).attr('data-date-received'); // Get YYYY-MM-DD format
-          if (!dateStr) return false;
-
-          try {
-            const dateYear = dateStr.substring(0, 4); // Extract year from YYYY-MM-DD
-            return dateYear === year;
-          } catch (e) {
-            return false;
-          }
-        });
-        yearFilterApplied = true;
-      }
-
-      ordinanceTable.draw();
-
-      // Fix alignment after filter
-      setTimeout(() => {
-        ordinanceTable.columns.adjust();
-      }, 100);
-    });
+    // Animate initial rows
+    setTimeout(() => {
+      animateTableRows();
+    }, 100);
 
     // File input label update
-    $('#fileUpload').on('change', function() {
+    $('#fileUpload').off('change').on('change', function() {
       const fileName = $(this).val().split('\\').pop();
       $('#fileLabel').text(fileName || 'Choose file');
     });
 
-    $('#editFileUpload').on('change', function() {
+    $('#editFileUpload').off('change').on('change', function() {
       const fileName = $(this).val().split('\\').pop();
       $('#editFileLabel').text(fileName || 'Choose file (leave empty to keep current)');
     });
-
-    // Datepicker initialization for create modal
-    function initializeDatepicker() {
-      $('#dateReceived').datepicker({
-        dateFormat: 'mm/dd/yy', // Changed to MM/DD/YYYY format
-        changeMonth: true,
-        changeYear: true,
-        yearRange: '2020:2030',
-        beforeShow: function(input, inst) {
-          setTimeout(function() {
-            inst.dpDiv.css({
-              'z-index': '1060'
-            });
-          }, 0);
-        }
-      }).datepicker('setDate', new Date());
-    }
 
     // Initialize datepicker when create modal is shown
     $('#createOrdinanceModal').on('show.bs.modal', function() {
       $('#createOrdinanceForm')[0].reset();
       $('#fileLabel').text('Choose file');
-      initializeDatepicker();
+      initializeCreateDatepicker();
       setupAutoUppercase();
     });
 
@@ -622,7 +446,7 @@
     });
 
     // Handle create form submission
-    $('#createOrdinanceForm').on('submit', function(e) {
+    $('#createOrdinanceForm').off('submit').on('submit', function(e) {
       e.preventDefault();
 
       // Validate form
@@ -639,9 +463,8 @@
         }
       });
 
-      // Validate file is selected
-      const fileInput = $('#fileUpload')[0];
-      // Disable for now
+      // Validate file is selected - disabled for now
+      // const fileInput = $('#fileUpload')[0];
       // if (!fileInput.files || fileInput.files.length === 0) {
       //   $('#fileLabel').addClass('is-invalid');
       //   isValid = false;
@@ -663,7 +486,6 @@
       const dateValue = $('#dateReceived').val();
       if (dateValue) {
         const serverDate = formatDateForServer(dateValue);
-        // Update the form data with server-friendly date format
         formData.set('date_received', serverDate);
       }
 
@@ -690,13 +512,8 @@
             closeModalWithAnimation('#createOrdinanceModal');
 
             // Refresh the table data
-            fetchOrdinancesData()
-              .then(data => {
-                updateTableWithAnimation(data);
-              })
-              .catch(error => {
-                console.error('Error refreshing table:', error);
-              });
+            const search = $('#globalSearchInput').val().trim();
+            loadPage(1, search); // Go to page 1 to show newest items
 
             // Reset form
             $('#createOrdinanceForm')[0].reset();
@@ -734,7 +551,7 @@
     });
 
     // Handle edit form submission
-    $('#editOrdinanceForm').on('submit', function(e) {
+    $('#editOrdinanceForm').off('submit').on('submit', function(e) {
       e.preventDefault();
 
       // Validate form
@@ -765,7 +582,6 @@
       const dateValue = $('#editDateReceived').val();
       if (dateValue) {
         const serverDate = formatDateForServer(dateValue);
-        // Update the form data with server-friendly date format
         formData.set('date_received', serverDate);
       }
 
@@ -791,14 +607,10 @@
             showToast('success', responseData.message || 'Ordinance updated successfully!');
             closeModalWithAnimation('#editOrdinanceModal');
 
-            // Refresh the table data
-            fetchOrdinancesData()
-              .then(data => {
-                updateTableWithAnimation(data);
-              })
-              .catch(error => {
-                console.error('Error refreshing table:', error);
-              });
+            // Refresh the current page data
+            const search = $('#globalSearchInput').val().trim();
+            const currentPage = window.paginationData ? window.paginationData.current_page : 1;
+            loadPage(currentPage, search);
 
             // Reset the form
             $('#editFileUpload').val('');
@@ -849,23 +661,39 @@
       }
     });
 
-    // Fix for sorting classes that might still appear
-    setTimeout(function() {
-      $('#ordinanceTable thead th').removeClass('sorting sorting_asc sorting_desc sorting_disabled');
-      $('#ordinanceTable thead th').css('cursor', 'default');
-    }, 100);
-
     // Attach initial event handlers
     attachRowEventHandlers();
 
-    // Adjust columns on window resize
-    $(window).on('resize', function() {
-      if (window.ordinanceTable) {
-        setTimeout(function() {
-          window.ordinanceTable.columns.adjust();
-        }, 100);
-      }
+    // Handle browser back/forward for pagination
+    window.addEventListener('popstate', function() {
+      const url = new URL(window.location.href);
+      const page = url.searchParams.get('page') || 1;
+      const search = url.searchParams.get('search') || '';
+      loadPage(page, search);
     });
+  }
+
+  // Initialize page when document is ready
+  $(document).ready(function() {
+    // Clean up URL params on fresh load (same as Communication page)
+    const url = new URL(window.location.href);
+    const hasSearchParam = url.searchParams.has('search');
+    const hasPageParam = url.searchParams.has('page');
+
+    if (hasSearchParam || hasPageParam) {
+      // Build a clean URL
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('search');
+      cleanUrl.searchParams.delete('page');
+
+      // Replace current URL without adding to history
+      window.history.replaceState({}, '', cleanUrl.toString());
+
+      // Also clear the search input visually
+      $('#globalSearchInput').val('');
+    }
+
+    initializeGeneralOrdinancePage();
   });
 </script>
 

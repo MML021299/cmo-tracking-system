@@ -1,14 +1,36 @@
 <script>
-  // Toast notification function
+  // Pass PHP data to JavaScript
+  const paginationData = <?php echo json_encode($pagination); ?>;
+
+  // Make it globally available
+  window.paginationData = paginationData;
+
+  // ============================================
+  // TOAST NOTIFICATION
+  // ============================================
   function showToast(type, message) {
+    // Remove any existing toasts first
+    $('.desktop-alert').remove();
+
     const toastClass = type === 'success' ? 'alert-success' : 'alert-danger';
     const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
 
     const toast = $(`
-                <div class="alert ${toastClass}" style="position: fixed; top: 20px; right: 20px; z-index: 9999; max-width: 350px; padding: 12px 16px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); animation: fadeInRight 0.3s ease; border-left: ${type === 'success' ? '4px solid #28a745' : '4px solid #dc3545'};">
-                    <i class="fas ${icon} mr-2"></i>${message}
-                </div>
-            `).appendTo("body");
+        <div class="desktop-alert alert ${toastClass}">
+          <i class="fas ${icon} mr-2"></i>${message}
+        </div>
+      `).css({
+      position: "fixed",
+      top: "20px",
+      right: "20px",
+      "z-index": "9999",
+      "max-width": "350px",
+      padding: "12px 16px",
+      "border-radius": "8px",
+      "box-shadow": "0 4px 12px rgba(0,0,0,0.15)",
+      animation: "fadeInRight 0.3s ease",
+      "border-left": type === 'success' ? "4px solid #28a745" : "4px solid #dc3545",
+    }).appendTo("body");
 
     setTimeout(() => {
       toast.fadeOut(300, function() {
@@ -17,7 +39,11 @@
     }, 3000);
   }
 
-  // Function to close modal with animation
+  window.showToast = showToast;
+
+  // ============================================
+  // MODAL HELPERS
+  // ============================================
   function closeModalWithAnimation(modalId) {
     const modal = $(modalId);
     const backdrop = $('.modal-backdrop');
@@ -35,23 +61,36 @@
     }, 200);
   }
 
-  // Function to show/hide table loading overlay with animation
+  // ============================================
+  // TABLE LOADING OVERLAY
+  // ============================================
   function showTableLoading() {
     const overlay = $('.table-loading-overlay');
-    overlay.css('display', 'flex');
-    setTimeout(() => {
-      overlay.addClass('active');
-    }, 10);
+    if (overlay.length) {
+      overlay.css('display', 'flex').hide().fadeIn(200);
+    }
   }
 
   function hideTableLoading() {
     const overlay = $('.table-loading-overlay');
-    overlay.removeClass('active');
-    setTimeout(() => {
-      overlay.css('display', 'none');
-    }, 300);
+    if (overlay.length) {
+      overlay.fadeOut(200, function() {
+        $(this).css('display', 'none');
+      });
+    }
   }
 
+  // Animate table rows
+  function animateTableRows() {
+    $('#agreementsTableBody tr').each(function(index) {
+      $(this).addClass('table-fade-in');
+      $(this).css('animation-delay', `${index * 0.05}s`);
+    });
+  }
+
+  // ============================================
+  // DATE FORMAT HELPERS
+  // ============================================
   // Function to format date from YYYY-MM-DD to MM/DD/YYYY
   function formatDateForDisplay(dateStr) {
     if (!dateStr || dateStr.trim() === '') return '';
@@ -98,7 +137,9 @@
     }
   }
 
-  // Function to reset delete modal state to default
+  // ============================================
+  // DELETE MODAL STATE RESET
+  // ============================================
   function resetDeleteModalState() {
     // Reset to default delete state
     $('#modalActionTitle').text('Confirm Delete');
@@ -119,171 +160,208 @@
     $('#confirmDeleteBtn i').removeClass('fa-trash-restore').addClass('fa-trash');
   }
 
-  // Function to update table with animation (Communication-style)
-  function updateTableWithAnimation(newData, showDeleted) {
-    const table = $('#agreementsTable').DataTable();
-    const tbody = $('#agreementsTable tbody');
-    const tableContainer = $('.table-responsive');
+  // ============================================
+  // PAGINATION FUNCTIONALITY
+  // ============================================
 
-    // Show loading overlay with animation
+  // Function to load a specific page via AJAX
+  function loadPage(page, search = '', showDeleted = false) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('page', page);
+    if (search) {
+      url.searchParams.set('search', search);
+    } else {
+      url.searchParams.delete('search');
+    }
+    if (showDeleted) {
+      url.searchParams.set('show_deleted', '1');
+    } else {
+      url.searchParams.delete('show_deleted');
+    }
+
+    // Show loading overlay
     showTableLoading();
 
-    // Clear existing rows with fade-out animation
-    table.rows().every(function(rowIdx, tableLoop, rowLoop) {
-      const node = this.node();
-      $(node).addClass('table-fade-out');
-    });
+    // Fetch the page
+    $.ajax({
+      url: url.toString(),
+      type: 'GET',
+      dataType: 'html',
+      // Send AJAX header so server knows to apply search
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      success: function(response) {
+        // Parse the response
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(response, 'text/html');
 
-    // Wait for fade-out animation to complete
-    setTimeout(() => {
-      // Clear the table
-      table.clear();
-
-      // Add new rows with fade-in animation
-      newData.forEach((item, index) => {
-        const isDeleted = item.is_deleted == '1';
-        const rowClass = isDeleted ? 'deleted-row' : '';
-        const fileUrl = item.document_file ? '/uploads/legislations/agreements/' + item.document_file : '';
-
-        // Format comments with preview
-        const commentsDisplay = item.comments ?
-          `<span class="comments-preview" title="${item.comments}">` +
-          item.comments.substring(0, 50) +
-          (item.comments.length > 50 ? '...' : '') +
-          '</span>' :
-          '<span class="text-muted"></span>';
-
-        // Format date for display (MM/DD/YYYY)
-        const displayDate = formatDateForDisplay(item.date_signed || '');
-
-        // Skip deleted items if not showing deleted
-        if (!showDeleted && isDeleted) {
-          return;
+        // Extract the table body
+        const newTableBody = doc.querySelector('#agreementsTableBody');
+        if (newTableBody) {
+          $('#agreementsTableBody').html(newTableBody.innerHTML);
         }
 
-        // Create row HTML
-        const rowHtml = `
-          <tr class="${rowClass} table-fade-in"
-              data-id="${item.id}"
-              data-file="${fileUrl}"
-              data-deleted="${isDeleted ? '1' : '0'}"
-              data-date-signed="${item.date_signed || ''}"
-              data-agreement="${(item.agreements || '').replace(/"/g, '&quot;')}"
-              data-comments="${(item.comments || '').replace(/"/g, '&quot;')}"
-              style="animation-delay: ${index * 0.05}s">
-            <td>${item.agreements || ''}</td>
-            <td>${item.category || ''}</td>
-            <td data-order="${item.date_signed || ''}">${displayDate}</td>
-            <td>${commentsDisplay}</td>
-            <td>
-              <div class="action-buttons">
-                ${!isDeleted ? `<button class="btn btn-edit btn-sm btn-transition" data-id="${item.id}">
-                  <i class="fas fa-edit"></i> Edit
-                </button>` : ''}
-                <button class="btn btn-delete btn-sm btn-transition" 
-                        data-id="${item.id}"
-                        data-deleted="${isDeleted ? '1' : '0'}">
-                  <i class="fas ${isDeleted ? 'fa-trash-restore' : 'fa-trash'}"></i>
-                  ${isDeleted ? ' Restore' : ' Delete'}
-                </button>
-              </div>
-            </td>
-          </tr>
-        `;
+        // Update pagination info
+        const newPaginationInfo = doc.querySelector('.pagination-info');
+        if (newPaginationInfo) {
+          $('.pagination-info').html(newPaginationInfo.innerHTML);
+        }
 
-        // Add row to DataTable
-        table.row.add($(rowHtml));
-      });
+        // Update pagination list
+        const newPaginationList = doc.querySelector('#paginationList');
+        if (newPaginationList) {
+          $('#paginationList').html(newPaginationList.innerHTML);
+        }
 
-      // Draw the table
-      table.draw();
+        // Update toggle state
+        const newToggle = doc.querySelector('#showDeletedToggle');
+        if (newToggle) {
+          $('#showDeletedToggle').prop('checked', newToggle.checked);
+        }
 
-      // Force column adjustment after draw with a slight delay to ensure DOM is updated
-      setTimeout(() => {
-        table.columns.adjust().draw();
+        // Only update search input value if user is NOT currently typing in it
+        const searchInput = document.getElementById('globalSearchInput');
+        const isSearchInputFocused = document.activeElement === searchInput;
 
-        // Remove loading overlay with animation
+        if (!isSearchInputFocused) {
+          const newSearchInput = doc.querySelector('#globalSearchInput');
+          if (newSearchInput) {
+            $('#globalSearchInput').val(newSearchInput.value);
+          }
+        }
+
+        // Update URL without reloading
+        window.history.pushState({}, '', url.toString());
+
+        // Hide loading overlay
         hideTableLoading();
 
-        // Re-attach event handlers
+        // Re-attach event handlers and add animations
         attachRowEventHandlers();
+        animateTableRows();
 
-        // Add hover effects to buttons
-        $('.btn-transition').hover(
-          function() {
-            $(this).addClass('hover');
-          },
-          function() {
-            $(this).removeClass('hover');
-          }
-        );
-      }, 100);
-    }, 400);
-  }
-
-  // Function to fetch data via AJAX with loading animation
-  function fetchAgreementsData(showDeleted) {
-    return new Promise((resolve, reject) => {
-      // Add shimmer effect to table
-      $('#agreementsTable').addClass('table-refreshing');
-
-      $.ajax({
-        url: window.location.pathname,
-        type: 'GET',
-        data: showDeleted ? {
-          show_deleted: '1'
-        } : {},
-        dataType: 'html',
-        success: function(response) {
-          // Parse the response to extract table data
-          const parser = new DOMParser();
-          const doc = parser.parseFromString(response, 'text/html');
-          const rows = doc.querySelectorAll('#agreementsTable tbody tr');
-
-          const data = Array.from(rows).map(row => {
-            const isDeleted = row.getAttribute('data-deleted') === '1';
-            const dateSigned = row.getAttribute('data-date-signed') || '';
-
-            // Get comments cell (4th column) with preview handling
-            const commentsCell = row.querySelector('td:nth-child(4)');
-            let comments = '';
-            if (commentsCell) {
-              const commentsPreview = commentsCell.querySelector('.comments-preview');
-              if (commentsPreview) {
-                comments = commentsPreview.getAttribute('title') || commentsPreview.textContent;
-              } else {
-                comments = commentsCell.textContent.trim();
-              }
+        // Update global pagination data
+        const newPaginationScript = doc.querySelector('script:last-of-type');
+        if (newPaginationScript) {
+          const paginationMatch = newPaginationScript.textContent.match(/const paginationData = (.+?);/);
+          if (paginationMatch) {
+            try {
+              window.paginationData = JSON.parse(paginationMatch[1]);
+            } catch (e) {
+              console.error('Error parsing pagination data:', e);
             }
-
-            return {
-              id: row.querySelector('.btn-delete')?.getAttribute('data-id') || '',
-              agreements: row.querySelector('td:nth-child(1)')?.textContent || '',
-              category: row.querySelector('td:nth-child(2)')?.textContent || '',
-              date_signed: dateSigned,
-              comments: comments === 'No comments' ? '' : comments,
-              document_file: row.getAttribute('data-file')?.split('/').pop() || '',
-              is_deleted: isDeleted ? '1' : '0'
-            };
-          });
-
-          // Remove shimmer effect
-          setTimeout(() => {
-            $('#agreementsTable').removeClass('table-refreshing');
-          }, 500);
-
-          resolve(data);
-        },
-        error: function(xhr, status, error) {
-          // Remove shimmer effect on error
-          $('#agreementsTable').removeClass('table-refreshing');
-          reject(error);
+          }
         }
-      });
+
+        // Re-apply year filter if set
+        const year = $('#yearFilter').val();
+        if (year) {
+          applyYearFilter(year);
+        }
+
+        // Re-apply category filter if set
+        const category = $('#categoryFilter').val();
+        if (category) {
+          applyCategoryFilter(category);
+        }
+      },
+      error: function(xhr, status, error) {
+        console.error('Error loading page:', error);
+        hideTableLoading();
+        showToast('error', 'Failed to load page. Please try again.');
+      }
     });
   }
 
-  // Enhanced toggle functionality with proper animations
+  // Handle pagination link clicks
+  $(document).on('click', '#paginationList .page-link', function(e) {
+    e.preventDefault();
+
+    const pageItem = $(this).closest('.page-item');
+    if (pageItem.hasClass('disabled') || pageItem.hasClass('active')) {
+      return;
+    }
+
+    const page = $(this).data('page');
+    if (page) {
+      const search = $('#globalSearchInput').val().trim();
+      const showDeleted = $('#showDeletedToggle').is(':checked');
+      loadPage(page, search, showDeleted);
+    }
+  });
+
+  // Handle search input
+  let searchTimeout;
+  $('#globalSearchInput').on('input', function() {
+    clearTimeout(searchTimeout);
+    const searchValue = $(this).val().trim();
+
+    searchTimeout = setTimeout(() => {
+      const showDeleted = $('#showDeletedToggle').is(':checked');
+      // Reset to page 1 when searching
+      loadPage(1, searchValue, showDeleted);
+    }, 500); // Debounce 500ms
+  });
+
+  // Handle search on Enter key
+  $('#globalSearchInput').on('keypress', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      clearTimeout(searchTimeout);
+      const searchValue = $(this).val().trim();
+      const showDeleted = $('#showDeletedToggle').is(':checked');
+      loadPage(1, searchValue, showDeleted);
+    }
+  });
+
+  // ============================================
+  // YEAR FILTER - Applied client-side on current page
+  // ============================================
+  function applyYearFilter(year) {
+    $('#agreementsTableBody tr').each(function() {
+      if (!year) {
+        $(this).show();
+        return;
+      }
+      const dateStr = $(this).data('date-signed') || '';
+      if (dateStr && String(dateStr).substring(0, 4) === year) {
+        $(this).show();
+      } else {
+        $(this).hide();
+      }
+    });
+  }
+
+  $(document).on('change', '#yearFilter', function() {
+    applyYearFilter($(this).val());
+  });
+
+  // ============================================
+  // CATEGORY FILTER - Applied client-side on current page
+  // ============================================
+  function applyCategoryFilter(category) {
+    $('#agreementsTableBody tr').each(function() {
+      if (!category) {
+        $(this).show();
+        return;
+      }
+      const rowCategory = $(this).data('category') || '';
+      if (rowCategory && String(rowCategory) === category) {
+        $(this).show();
+      } else {
+        $(this).hide();
+      }
+    });
+  }
+
+  $(document).on('change', '#categoryFilter', function() {
+    applyCategoryFilter($(this).val());
+  });
+
+  // ============================================
+  // TOGGLE SWITCH
+  // ============================================
   function initializeToggle() {
     const toggleSwitch = $("#showDeletedToggle");
     const toggleContainer = $(".deleted-toggle-container");
@@ -291,95 +369,43 @@
 
     if (toggleSwitch.length === 0) return;
 
-    toggleSwitch.on("change", function() {
+    toggleSwitch.off("change").on("change", function() {
       const showDeleted = $(this).is(':checked');
+      const isAdmin = <?php echo json_encode($isAdmin); ?>;
+
+      if (!isAdmin) return;
 
       // Disable toggle during loading
       toggleSwitch.prop('disabled', true);
       toggleContainer.addClass('loading');
-      toggleSwitch.parent().addClass('loading');
 
-      // Update label text with loading state
-      const originalText = toggleLabel.text();
-      toggleLabel.text(showDeleted ? "Loading deleted items..." : "Loading active items...");
+      // Update label text
+      toggleLabel.text(showDeleted ? "Loading deleted..." : "Loading active...");
 
-      // Store current state for potential rollback
-      const previousState = !showDeleted;
+      const search = $('#globalSearchInput').val().trim();
 
-      // Show table loading overlay
-      showTableLoading();
+      // Load page 1 with new toggle state
+      loadPage(1, search, showDeleted);
 
-      // Fetch new data
-      fetchAgreementsData(showDeleted)
-        .then(data => {
-          // Update table with animation
-          updateTableWithAnimation(data, showDeleted);
-
-          // Update URL without reloading page
-          const url = new URL(window.location);
-          if (showDeleted) {
-            url.searchParams.set('show_deleted', '1');
-          } else {
-            url.searchParams.delete('show_deleted');
-          }
-          window.history.pushState({}, '', url);
-
-          // Update toggle label after successful load
-          setTimeout(() => {
-            toggleLabel.text(showDeleted ? "Hide Deleted" : "Show Deleted");
-
-            // Re-enable toggle with animation
-            toggleSwitch.prop('disabled', false);
-            toggleContainer.removeClass('loading');
-            toggleSwitch.parent().removeClass('loading');
-          }, 600);
-        })
-        .catch(error => {
-          console.error('Error fetching data:', error);
-
-          // Revert toggle state with animation
-          toggleSwitch.prop('checked', previousState);
-          toggleContainer.addClass('error');
-
-          // Show error message
-          showToast('error', 'Failed to load data. Please try again.');
-
-          // Hide loading overlay
-          hideTableLoading();
-
-          // Re-enable toggle
-          setTimeout(() => {
-            toggleSwitch.prop('disabled', false);
-            toggleContainer.removeClass('loading');
-            toggleContainer.removeClass('error');
-            toggleSwitch.parent().removeClass('loading');
-            toggleLabel.text(previousState ? "Hide Deleted" : "Show Deleted");
-          }, 1000);
-        });
+      // Re-enable toggle after loading
+      setTimeout(() => {
+        toggleSwitch.prop('disabled', false);
+        toggleContainer.removeClass('loading');
+        toggleLabel.text(showDeleted ? "Hide Deleted" : "Show Deleted");
+      }, 1000);
     });
 
     // Add click effect to toggle container
-    toggleContainer.on('click', function(e) {
+    toggleContainer.off('click').on('click', function(e) {
       if (!$(e.target).is('input') && !toggleSwitch.is(':disabled')) {
         toggleSwitch.trigger('click');
       }
     });
-
-    // Add hover effect to toggle
-    toggleContainer.hover(
-      function() {
-        if (!toggleSwitch.is(':disabled')) {
-          $(this).css('transform', 'translateY(-1px)');
-        }
-      },
-      function() {
-        if (!toggleSwitch.is(':disabled')) {
-          $(this).css('transform', 'translateY(0)');
-        }
-      }
-    );
   }
 
+  // ============================================
+  // DATE PICKERS
+  // ============================================
   function initializeEditDatepicker() {
     $('#editDateSigned').datepicker({
       dateFormat: 'mm/dd/yy',
@@ -396,7 +422,25 @@
     });
   }
 
-  // Function to attach event handlers to table rows
+  function initializeCreateDatepicker() {
+    $('#dateSigned').datepicker({
+      dateFormat: 'mm/dd/yy',
+      changeMonth: true,
+      changeYear: true,
+      yearRange: '2020:2030',
+      beforeShow: function(input, inst) {
+        setTimeout(function() {
+          inst.dpDiv.css({
+            'z-index': '1060'
+          });
+        }, 0);
+      }
+    }).datepicker('setDate', new Date());
+  }
+
+  // ============================================
+  // ROW EVENT HANDLERS
+  // ============================================
   function attachRowEventHandlers() {
     // Handle row click to open file
     $('#agreementsTable tbody').off('click', 'tr').on('click', 'tr', function(e) {
@@ -420,26 +464,11 @@
       const agreementId = $(this).data('id');
       const row = $(this).closest('tr');
 
-      // Get data from table
-      const agreements = row.find('td:eq(0)').text().trim();
-      const category = row.find('td:eq(1)').text().trim();
-
-      // Get date from data attribute (YYYY-MM-DD format)
+      // Get data from row data attributes
+      const agreements = row.attr('data-agreement') || '';
+      const category = row.attr('data-category') || '';
       const dateSigned = row.attr('data-date-signed') || '';
-
-      // Get comments (handle both full text and preview)
-      const commentsCell = row.find('td:eq(3)');
-      let comments = '';
-      const commentsPreview = commentsCell.find('.comments-preview');
-      if (commentsPreview.length > 0) {
-        comments = commentsPreview.attr('title') || commentsPreview.text();
-      } else {
-        comments = commentsCell.text().trim();
-        if (comments === 'No comments') {
-          comments = '';
-        }
-      }
-
+      const comments = row.attr('data-comments') || '';
       const fileUrl = row.attr('data-file');
 
       // Populate edit form
@@ -491,9 +520,9 @@
       const row = $(this).closest('tr');
       const isRestoreAction = $(this).data('deleted') == 1;
 
-      // Get data from data attributes (stored in TR)
-      const agreements = row.data('agreement') || row.find('td:eq(0)').text().trim();
-      const comments = row.data('comments') || row.find('td:eq(3)').text().trim();
+      // Get data from row data attributes
+      const agreements = row.attr('data-agreement') || '';
+      const comments = row.attr('data-comments') || '';
 
       window.itemToDelete = {
         id: agreementId,
@@ -508,68 +537,39 @@
       $('#deleteItemComments').text(comments || '-');
 
       // Update modal based on action type
-      const modalIcon = $('#modalActionIcon');
-      const modalTitle = $('#modalActionTitle');
-      const modalText = $('#modalActionText');
-      const itemDetails = $('#modalItemDetails');
-      const confirmBtn = $('#confirmDeleteBtn');
-      const confirmBtnText = $('#confirmButtonText');
-      const deleteDetails = $('#deleteItemDetails');
-
       if (isRestoreAction) {
         // Restore action
-        modalTitle.text('Confirm Restore');
-        modalText.text('Are you sure you want to restore this agreement?');
-        deleteDetails.text('This will make the item visible to all users.');
-        confirmBtnText.text('Restore');
+        $('#modalActionTitle').text('Confirm Restore');
+        $('#modalActionText').text('Are you sure you want to restore this agreement?');
+        $('#deleteItemDetails').text('This will make the item visible to all users.');
+        $('#confirmButtonText').text('Restore');
 
         // Update icon and styles
-        modalIcon.removeClass('delete-action-icon').addClass('restore-action-icon');
-        modalIcon.find('i')
+        $('#modalActionIcon').removeClass('delete-action-icon').addClass('restore-action-icon');
+        $('#modalActionIcon').find('i')
           .removeClass('fa-trash-alt text-danger')
           .addClass('fa-trash-restore text-success');
 
-        modalText.removeClass('delete-action-text').addClass('restore-action-text');
-        itemDetails.removeClass('delete-item-details').addClass('restore-item-details');
-        confirmBtn.removeClass('btn-danger').addClass('btn-success');
-        confirmBtn.find('i')
+        $('#modalActionText').removeClass('delete-action-text').addClass('restore-action-text');
+        $('#modalItemDetails').removeClass('delete-item-details').addClass('restore-item-details');
+        $('#confirmDeleteBtn').removeClass('btn-danger').addClass('btn-success');
+        $('#confirmDeleteBtn').find('i')
           .removeClass('fa-trash')
           .addClass('fa-trash-restore');
       } else {
         // Delete action
-        modalTitle.text('Confirm Delete');
-        modalText.text('Are you sure you want to delete this agreement?');
-        deleteDetails.text('This action cannot be undone.');
-        confirmBtnText.text('Delete');
-
-        // Update icon and styles
-        modalIcon.removeClass('restore-action-icon').addClass('delete-action-icon');
-        modalIcon.find('i')
-          .removeClass('fa-trash-restore text-success')
-          .addClass('fa-trash-alt text-danger');
-
-        modalText.removeClass('restore-action-text').addClass('delete-action-text');
-        itemDetails.removeClass('restore-item-details').addClass('delete-item-details');
-        confirmBtn.removeClass('btn-success').addClass('btn-danger');
-        confirmBtn.find('i')
-          .removeClass('fa-trash-restore')
-          .addClass('fa-trash');
+        resetDeleteModalState();
       }
 
       $('#deleteConfirmModal').modal('show');
     });
   }
 
-  // Auto-uppercase input fields as user types
+  // ============================================
+  // AUTO-UPPERCASE INPUTS
+  // ============================================
   function setupAutoUppercase() {
-    $('.content-area input[type="text"], .content-area textarea, .modal-body input[type="text"], .modal-body textarea').on('input', function() {
-      const start = this.selectionStart;
-      const end = this.selectionEnd;
-      $(this).val($(this).val().toUpperCase());
-      this.setSelectionRange(start, end);
-    });
-
-    $('.content-area input[type="text"], .content-area textarea, .modal-body input[type="text"], .modal-body textarea').on('keyup', function() {
+    $('.content-area input[type="text"], .content-area textarea, .modal-body input[type="text"], .modal-body textarea').off('input').on('input', function() {
       const start = this.selectionStart;
       const end = this.selectionEnd;
       $(this).val($(this).val().toUpperCase());
@@ -582,338 +582,38 @@
     });
   }
 
-  // Function to ensure table columns are properly aligned
-  function fixTableAlignment() {
-    if (window.agreementsTable) {
-      // Force column adjustment with multiple attempts to ensure proper alignment
-      setTimeout(() => {
-        window.agreementsTable.columns.adjust().draw();
-      }, 50);
-
-      setTimeout(() => {
-        window.agreementsTable.columns.adjust().draw();
-      }, 150);
-
-      setTimeout(() => {
-        window.agreementsTable.columns.adjust().draw();
-      }, 300);
-    }
-  }
-
-  // Function to find DataTable row by agreement ID
-  function findRowByAgreementId(table, agreementId) {
-    let foundRow = null;
-    table.rows().every(function(rowIdx, tableLoop, rowLoop) {
-      const data = this.data();
-      const rowNode = this.node();
-      const editButton = $(rowNode).find('.btn-edit[data-id="' + agreementId + '"]');
-
-      if (editButton.length > 0) {
-        foundRow = this;
-        return false; // Break the loop
-      }
-    });
-    return foundRow;
-  }
-
-  // Function to parse MM/DD/YYYY date for sorting
-  function parseDateForSorting(dateStr) {
-    if (!dateStr) return null;
-
-    try {
-      // Parse MM/DD/YYYY format
-      const parts = dateStr.split('/');
-      if (parts.length === 3) {
-        const month = parseInt(parts[0], 10);
-        const day = parseInt(parts[1], 10);
-        const year = parseInt(parts[2], 10);
-
-        // Create date in YYYYMMDD format for sorting
-        return new Date(year, month - 1, day).getTime();
-      }
-    } catch (e) {
-      console.error('Error parsing date:', e);
-    }
-
-    return null;
-  }
-
-  // Initialize DataTable with Communication-style animations
-  $(document).ready(function() {
-    // Animate initial rows
-    setTimeout(() => {
-      $('#agreementsTable tbody tr').each(function(index) {
-        $(this).addClass('table-fade-in');
-        $(this).css('animation-delay', `${index * 0.05}s`);
-      });
-    }, 100);
-
-    // Store DataTable instance globally for easy access
-    window.agreementsTable = $('#agreementsTable').DataTable({
-      destroy: true,
-      dom: '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>' +
-        '<"row"<"col-sm-12"tr>>' +
-        '<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
-      pageLength: -1,
-      lengthMenu: [
-        [-1, 10, 25, 50, 100],
-        ["All", 10, 25, 50, 100]
-      ],
-      order: [
-        [2, 'desc'] // Sort by Date Signed descending (column index 2)
-      ],
-      language: {
-        search: "",
-        searchPlaceholder: "Search records...",
-        lengthMenu: "Show _MENU_ entries",
-        info: "Showing _START_ to _END_ of _TOTAL_ entries",
-        infoEmpty: "Showing 0 to 0 of 0 entries",
-        infoFiltered: "(filtered from _MAX_ total entries)",
-        emptyTable: "No agreements found",
-        paginate: {
-          first: "First",
-          last: "Last",
-          next: "Next",
-          previous: "Previous",
-        },
-      },
-      // FIX: Define columns to ensure proper header alignment
-      columns: [{
-          title: "AGREEMENTS",
-          width: "250px"
-        },
-        {
-          title: "CATEGORY",
-          width: "200px"
-        },
-        {
-          title: "DATE SIGNED",
-          width: "120px"
-        },
-        {
-          title: "COMMENTS",
-          width: "200px"
-        },
-        {
-          title: "ACTIONS",
-          width: "140px"
-        }
-      ],
-      columnDefs: [{
-        targets: '_all',
-        orderable: false,
-        searchable: true,
-        className: 'text-center',
-      }, {
-        targets: [2], // Date Signed column
-        orderable: true,
-        type: 'date', // Specify date type for proper sorting
-        render: function(data, type, row, meta) {
-          if (type === 'sort' || type === 'type') {
-            // Get the original date from data attribute for proper sorting
-            const tr = $(meta.row).closest('tr');
-            const originalDate = tr.attr('data-date-signed');
-            return originalDate || data;
-          }
-          if (type === 'display') {
-            // Format date for display if needed
-            return data;
-          }
-          return data;
-        }
-      }, {
-        targets: [4], // Actions column (now index 4)
-        searchable: false,
-        orderable: false,
-        className: 'text-center',
-      }],
-      scrollX: false, // DISABLED to prevent misalignment
-      autoWidth: true, // Let table adjust width automatically
-      fixedHeader: true,
-      responsive: true,
-      initComplete: function() {
-        // Apply center alignment to all headers after initialization
-        $('#agreementsTable thead th').css({
-          'text-align': 'center',
-          'vertical-align': 'middle'
-        });
-
-        // Remove sorting classes from headers
-        $('.sorting, .sorting_asc, .sorting_desc').removeClass('sorting sorting_asc sorting_desc');
-        $('#agreementsTable thead th').css('cursor', 'default');
-
-        // Force column width recalculation after initialization
-        setTimeout(() => {
-          this.api().columns.adjust().draw();
-        }, 100);
-
-        setTimeout(() => {
-          this.api().columns.adjust().draw();
-        }, 300);
-
-        // Initialize toggle after table is ready
-        setTimeout(() => {
-          initializeToggle();
-        }, 300);
-      },
-      drawCallback: function(settings) {
-        // Add animation to new rows after search/sort/pagination
-        setTimeout(() => {
-          $('#agreementsTable tbody tr').each(function(index) {
-            if (!$(this).hasClass('table-fade-in')) {
-              $(this).addClass('table-fade-in');
-              $(this).css('animation-delay', `${index * 0.03}s`);
-            }
-          });
-        }, 50);
-
-        // Ensure all headers are centered after each draw
-        $('#agreementsTable thead th').css({
-          'text-align': 'center',
-          'vertical-align': 'middle'
-        });
-
-        // Re-attach event handlers after each draw
-        attachRowEventHandlers();
-
-        // Ensure proper column alignment
-        setTimeout(() => {
-          this.api().columns.adjust();
-        }, 50);
-      }
-    });
-
-    // Fix table alignment after everything is loaded
-    setTimeout(fixTableAlignment, 500);
-
-    // Also fix on window load (after all images/fonts are loaded)
-    $(window).on('load', function() {
-      fixTableAlignment();
-    });
-
+  // ============================================
+  // MAIN INITIALIZATION
+  // ============================================
+  function initializeAgreementsPage() {
     // Setup auto-uppercase
     setupAutoUppercase();
 
-    // Custom search functionality with animation
-    $('.dataTables_filter input').on('keyup', function() {
-      const searchValue = this.value;
+    // Animate initial rows
+    setTimeout(() => {
+      animateTableRows();
+    }, 100);
 
-      // Add searching animation
-      if (searchValue.length > 0) {
-        $('#agreementsTable').addClass('table-refreshing');
-      }
-
-      // Debounce the search
-      clearTimeout(window.searchTimeout);
-      window.searchTimeout = setTimeout(() => {
-        agreementsTable.search(searchValue).draw();
-
-        // Remove searching animation after delay
-        setTimeout(() => {
-          $('#agreementsTable').removeClass('table-refreshing');
-        }, 500);
-      }, 300);
-    });
-
-    // Year filter functionality - UPDATED for MM/DD/YYYY format
-    let yearFilterApplied = false;
-    $('#yearFilter').on('change', function() {
-      const year = $(this).val();
-
-      // Clear any existing year filter
-      if (yearFilterApplied) {
-        $.fn.dataTable.ext.search.pop();
-        yearFilterApplied = false;
-      }
-
-      if (year) {
-        $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
-          const row = agreementsTable.row(dataIndex).node();
-          const dateStr = $(row).attr('data-date-signed'); // Get YYYY-MM-DD format
-          if (!dateStr) return false;
-
-          try {
-            const dateYear = dateStr.substring(0, 4); // Extract year from YYYY-MM-DD
-            return dateYear === year;
-          } catch (e) {
-            return false;
-          }
-        });
-        yearFilterApplied = true;
-      }
-
-      agreementsTable.draw();
-
-      // Fix alignment after filter
-      setTimeout(() => {
-        agreementsTable.columns.adjust();
-      }, 100);
-    });
-
-    // Category filter functionality
-    let categoryFilterApplied = false;
-    $('#categoryFilter').on('change', function() {
-      const category = $(this).val();
-
-      // Clear any existing category filter
-      if (categoryFilterApplied) {
-        $.fn.dataTable.ext.search.pop();
-        categoryFilterApplied = false;
-      }
-
-      if (category) {
-        $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
-          const categoryValue = data[1]; // Category is in column index 1
-          return categoryValue === category;
-        });
-        categoryFilterApplied = true;
-      }
-
-      agreementsTable.draw();
-
-      // Fix alignment after filter
-      setTimeout(() => {
-        agreementsTable.columns.adjust();
-      }, 100);
-    });
+    // Initialize toggle
+    initializeToggle();
 
     // File input label update
-    $('#fileUpload').on('change', function() {
+    $('#fileUpload').off('change').on('change', function() {
       const fileName = $(this).val().split('\\').pop();
       $('#fileLabel').text(fileName || 'Choose file');
     });
 
-    $('#editFileUpload').on('change', function() {
+    $('#editFileUpload').off('change').on('change', function() {
       const fileName = $(this).val().split('\\').pop();
       $('#editFileLabel').text(fileName || 'Choose file (leave empty to keep current)');
     });
-
-    // Datepicker initialization with MM/DD/YYYY format
-    function initializeDatepicker() {
-      $('.fc-datepicker').datepicker({
-        dateFormat: 'mm/dd/yy',
-        changeMonth: true,
-        changeYear: true,
-        yearRange: '2020:2030',
-        beforeShow: function(input, inst) {
-          setTimeout(function() {
-            inst.dpDiv.css({
-              'z-index': '1060'
-            });
-          }, 0);
-        }
-      });
-
-      // Set current date for Date Signed
-      $('#dateSigned').datepicker('setDate', new Date());
-    }
 
     // Initialize datepicker when create modal is shown
     $('#createAgreementModal').on('show.bs.modal', function() {
       $('#createAgreementForm')[0].reset();
       $('#fileLabel').text('Choose file');
-      $('#category').val(''); // Reset category dropdown
-      initializeDatepicker();
+      $('#category').val('');
+      initializeCreateDatepicker();
       setupAutoUppercase();
     });
 
@@ -923,12 +623,11 @@
     });
 
     // Handle create form submission
-    $('#createAgreementForm').on('submit', function(e) {
+    $('#createAgreementForm').off('submit').on('submit', function(e) {
       e.preventDefault();
 
-      // Validate form
+      // Validate form (no required fields currently)
       let isValid = true;
-      // Remove required fields for now
       const requiredFields = [];
 
       requiredFields.forEach(fieldId => {
@@ -940,16 +639,6 @@
           field.removeClass('is-invalid');
         }
       });
-
-      // Validate file is selected
-      const fileInput = $('#fileUpload')[0];
-      // Disable for now
-      // if (!fileInput.files || fileInput.files.length === 0) {
-      //   $('#fileLabel').addClass('is-invalid');
-      //   isValid = false;
-      // } else {
-      //   $('#fileLabel').removeClass('is-invalid');
-      // }
 
       if (!isValid) return;
 
@@ -988,19 +677,15 @@
             showToast('success', responseData.message || 'Agreement created successfully!');
             closeModalWithAnimation('#createAgreementModal');
 
-            // Refresh the table data
-            fetchAgreementsData($('#showDeletedToggle').is(':checked'))
-              .then(data => {
-                updateTableWithAnimation(data, $('#showDeletedToggle').is(':checked'));
-              })
-              .catch(error => {
-                console.error('Error refreshing table:', error);
-              });
+            // Refresh the table data - go to page 1 to show newest items
+            const search = $('#globalSearchInput').val().trim();
+            const showDeleted = $('#showDeletedToggle').is(':checked');
+            loadPage(1, search, showDeleted);
 
             // Reset form
             $('#createAgreementForm')[0].reset();
             $('#fileLabel').text('Choose file');
-            $('#category').val(''); // Reset category dropdown
+            $('#category').val('');
           } else {
             showToast('error', responseData.message || 'Error creating agreement.');
           }
@@ -1034,12 +719,11 @@
     });
 
     // Handle edit form submission
-    $('#editAgreementForm').on('submit', function(e) {
+    $('#editAgreementForm').off('submit').on('submit', function(e) {
       e.preventDefault();
 
-      // Validate form
+      // Validate form (no required fields currently)
       let isValid = true;
-      // Remove required fields for now
       const requiredFields = [];
 
       requiredFields.forEach(fieldId => {
@@ -1089,14 +773,11 @@
             showToast('success', responseData.message || 'Agreement updated successfully!');
             closeModalWithAnimation('#editAgreementModal');
 
-            // Refresh the table data
-            fetchAgreementsData($('#showDeletedToggle').is(':checked'))
-              .then(data => {
-                updateTableWithAnimation(data, $('#showDeletedToggle').is(':checked'));
-              })
-              .catch(error => {
-                console.error('Error refreshing table:', error);
-              });
+            // Refresh the current page data
+            const search = $('#globalSearchInput').val().trim();
+            const showDeleted = $('#showDeletedToggle').is(':checked');
+            const currentPage = window.paginationData ? window.paginationData.current_page : 1;
+            loadPage(currentPage, search, showDeleted);
 
             // Reset the form
             $('#editFileUpload').val('');
@@ -1132,7 +813,7 @@
     });
 
     // Handle delete/restore confirmation
-    $('#confirmDeleteBtn').on('click', function() {
+    $('#confirmDeleteBtn').off('click').on('click', function() {
       if (!window.itemToDelete) return;
 
       const btn = $(this);
@@ -1164,14 +845,11 @@
               resetDeleteModalState();
             }, 300);
 
-            // Refresh the table data
-            fetchAgreementsData($('#showDeletedToggle').is(':checked'))
-              .then(data => {
-                updateTableWithAnimation(data, $('#showDeletedToggle').is(':checked'));
-              })
-              .catch(error => {
-                console.error('Error refreshing table:', error);
-              });
+            // Refresh the current page data
+            const search = $('#globalSearchInput').val().trim();
+            const showDeleted = $('#showDeletedToggle').is(':checked');
+            const currentPage = window.paginationData ? window.paginationData.current_page : 1;
+            loadPage(currentPage, search, showDeleted);
 
             window.itemToDelete = null;
           } else {
@@ -1230,23 +908,40 @@
       }
     });
 
-    // Fix for sorting classes that might still appear
-    setTimeout(function() {
-      $('#agreementsTable thead th').removeClass('sorting sorting_asc sorting_desc sorting_disabled');
-      $('#agreementsTable thead th').css('cursor', 'default');
-    }, 100);
-
     // Attach initial event handlers
     attachRowEventHandlers();
 
-    // Adjust columns on window resize
-    $(window).on('resize', function() {
-      if (window.agreementsTable) {
-        setTimeout(function() {
-          window.agreementsTable.columns.adjust();
-        }, 100);
-      }
+    // Handle browser back/forward for pagination
+    window.addEventListener('popstate', function() {
+      const url = new URL(window.location.href);
+      const page = url.searchParams.get('page') || 1;
+      const search = url.searchParams.get('search') || '';
+      const showDeleted = url.searchParams.get('show_deleted') === '1';
+      loadPage(page, search, showDeleted);
     });
+  }
+
+  // Initialize page when document is ready
+  $(document).ready(function() {
+    // Clean up URL params on fresh load (same as Communication page)
+    const url = new URL(window.location.href);
+    const hasSearchParam = url.searchParams.has('search');
+    const hasPageParam = url.searchParams.has('page');
+
+    if (hasSearchParam || hasPageParam) {
+      // Build a clean URL keeping only show_deleted (if present and admin)
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('search');
+      cleanUrl.searchParams.delete('page');
+
+      // Replace current URL without adding to history
+      window.history.replaceState({}, '', cleanUrl.toString());
+
+      // Also clear the search input visually
+      $('#globalSearchInput').val('');
+    }
+
+    initializeAgreementsPage();
   });
 </script>
 

@@ -18,12 +18,12 @@ require base_path('views/user/legislations/ordinance/appropriation/styles.php');
       <div class="dataTables_header_left">
         <div class="dataTables_filter">
           <label>
-            Search:
-            <input type="search" placeholder="Search records..." />
+            SEARCH:
+            <input type="search" id="globalSearchInput" placeholder="SEARCH RECORDS..." value="<?php echo htmlspecialchars($pagination['search']); ?>" />
           </label>
         </div>
         <div class="year-filter-container">
-          <label class="year-filter-label">Year Filter:</label>
+          <label class="year-filter-label">YEAR FILTER:</label>
           <select class="year-filter-select" id="yearFilter">
             <option value="">All Years</option>
             <option value="2026">2026</option>
@@ -41,7 +41,7 @@ require base_path('views/user/legislations/ordinance/appropriation/styles.php');
           data-toggle="modal"
           data-target="#createOrdinanceModal">
           <i class="fas fa-plus"></i>
-          <span>Create new ordinance</span>
+          <span>CREATE NEW ORDINANCE</span>
         </button>
       </div>
     </div>
@@ -66,7 +66,7 @@ require base_path('views/user/legislations/ordinance/appropriation/styles.php');
             <th>ACTIONS</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody id="ordinanceTableBody">
           <?php foreach ($ordinances as $item): ?>
             <?php
             // Format date from YYYY-MM-DD to MM/DD/YYYY for display
@@ -82,8 +82,12 @@ require base_path('views/user/legislations/ordinance/appropriation/styles.php');
             }
             ?>
             <tr class="table-fade-in"
+              data-id="<?php echo $item['id']; ?>"
               data-file="<?php echo !empty($item['document_file']) ? '/uploads/legislations/ordinances/appropriation/' . htmlspecialchars($item['document_file']) : ''; ?>"
-              data-date-received="<?php echo htmlspecialchars($item['date_received'] ?? ''); ?>">
+              data-date-received="<?php echo htmlspecialchars($item['date_received'] ?? ''); ?>"
+              data-order-number="<?php echo htmlspecialchars($item['order_number']); ?>"
+              data-particular="<?php echo htmlspecialchars($item['particular']); ?>"
+              data-comments="<?php echo htmlspecialchars($item['comments'] ?? ''); ?>">
               <td>
                 <?php echo htmlspecialchars($item['order_number']); ?>
               </td>
@@ -105,6 +109,70 @@ require base_path('views/user/legislations/ordinance/appropriation/styles.php');
           <?php endforeach; ?>
         </tbody>
       </table>
+
+      <!-- Pagination Controls -->
+      <div class="pagination-container" id="paginationContainer">
+        <div class="pagination-info">
+          Showing <?php echo $pagination['total_records'] > 0 ? $pagination['offset'] + 1 : 0; ?> to
+          <?php echo min($pagination['offset'] + $pagination['per_page'], $pagination['total_records']); ?>
+          of <?php echo $pagination['total_records']; ?> entries
+          <?php if (!empty($pagination['search'])): ?>
+            (filtered from <?php echo $pagination['total_records']; ?> total entries)
+          <?php endif; ?>
+        </div>
+        <nav aria-label="Appropriation ordinance table pagination">
+          <ul class="pagination" id="paginationList">
+            <!-- Previous Button -->
+            <li class="page-item <?php echo $pagination['current_page'] <= 1 ? 'disabled' : ''; ?>">
+              <a class="page-link" href="#" data-page="<?php echo $pagination['current_page'] - 1; ?>" aria-label="Previous">
+                <i class="fas fa-chevron-left"></i>
+              </a>
+            </li>
+
+            <?php
+            $currentPage = $pagination['current_page'];
+            $totalPages = $pagination['total_pages'];
+            $startPage = max(1, $currentPage - 2);
+            $endPage = min($totalPages, $currentPage + 2);
+
+            // Show first page if not in range
+            if ($startPage > 1): ?>
+              <li class="page-item">
+                <a class="page-link" href="#" data-page="1">1</a>
+              </li>
+              <?php if ($startPage > 2): ?>
+                <li class="page-item disabled">
+                  <span class="page-link">...</span>
+                </li>
+              <?php endif; ?>
+            <?php endif; ?>
+
+            <?php for ($i = $startPage; $i <= $endPage; $i++): ?>
+              <li class="page-item <?php echo $i == $currentPage ? 'active' : ''; ?>">
+                <a class="page-link" href="#" data-page="<?php echo $i; ?>"><?php echo $i; ?></a>
+              </li>
+            <?php endfor; ?>
+
+            <?php if ($endPage < $totalPages): ?>
+              <?php if ($endPage < $totalPages - 1): ?>
+                <li class="page-item disabled">
+                  <span class="page-link">...</span>
+                </li>
+              <?php endif; ?>
+              <li class="page-item">
+                <a class="page-link" href="#" data-page="<?php echo $totalPages; ?>"><?php echo $totalPages; ?></a>
+              </li>
+            <?php endif; ?>
+
+            <!-- Next Button -->
+            <li class="page-item <?php echo $pagination['current_page'] >= $pagination['total_pages'] ? 'disabled' : ''; ?>">
+              <a class="page-link" href="#" data-page="<?php echo $pagination['current_page'] + 1; ?>" aria-label="Next">
+                <i class="fas fa-chevron-right"></i>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
     </div>
   </div>
 

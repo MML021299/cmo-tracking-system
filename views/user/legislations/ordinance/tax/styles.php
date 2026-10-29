@@ -329,7 +329,6 @@
   #taxOrdinanceTable {
     table-layout: fixed !important;
     width: 100% !important;
-    border-collapse: separate;
     border-spacing: 0;
   }
 
@@ -339,9 +338,10 @@
     overflow-wrap: break-word;
   }
 
-  /* Fixed column widths for better alignment - UPDATED FOR 2-LINE HEADERS */
+  /* Fixed column widths for better alignment - UPDATED: Actions column narrower than Comments */
   #taxOrdinanceTable th:nth-child(1),
   #taxOrdinanceTable td:nth-child(1) {
+    /* ORDINANCE NO. */
     width: 140px !important;
     min-width: 140px !important;
     max-width: 140px !important;
@@ -349,12 +349,14 @@
 
   #taxOrdinanceTable th:nth-child(2),
   #taxOrdinanceTable td:nth-child(2) {
-    width: calc(100% - 410px) !important;
+    /* PARTICULAR(S) - takes remaining space */
+    width: calc(100% - 570px) !important;
     min-width: 200px !important;
   }
 
   #taxOrdinanceTable th:nth-child(3),
   #taxOrdinanceTable td:nth-child(3) {
+    /* DATE RECEIVED */
     width: 120px !important;
     min-width: 120px !important;
     max-width: 120px !important;
@@ -362,9 +364,18 @@
 
   #taxOrdinanceTable th:nth-child(4),
   #taxOrdinanceTable td:nth-child(4) {
-    width: 150px !important;
-    min-width: 150px !important;
-    max-width: 150px !important;
+    /* COMMENTS - wider than Actions */
+    width: 200px !important;
+    min-width: 200px !important;
+    max-width: 200px !important;
+  }
+
+  #taxOrdinanceTable th:nth-child(5),
+  #taxOrdinanceTable td:nth-child(5) {
+    /* ACTIONS - only contains Edit button, so narrower */
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
   }
 
   /* DataTable Custom Styles - UPDATED FOR 2-LINE HEADERS */
@@ -483,7 +494,7 @@
     gap: 6px;
     flex-wrap: wrap;
     justify-content: center;
-    min-width: 120px;
+    min-width: 80px;
   }
 
   .btn-sm {
@@ -938,7 +949,7 @@
     }
 
     .action-buttons {
-      min-width: 100px;
+      min-width: 70px;
     }
 
     .action-buttons .btn {
@@ -954,6 +965,7 @@
     /* Adjust column widths for mobile */
     #taxOrdinanceTable th:nth-child(1),
     #taxOrdinanceTable td:nth-child(1) {
+      /* ORDINANCE NO. */
       width: 100px !important;
       min-width: 100px !important;
       max-width: 100px !important;
@@ -961,12 +973,14 @@
 
     #taxOrdinanceTable th:nth-child(2),
     #taxOrdinanceTable td:nth-child(2) {
-      width: calc(100% - 290px) !important;
+      /* PARTICULAR(S) */
+      width: calc(100% - 420px) !important;
       min-width: 120px !important;
     }
 
     #taxOrdinanceTable th:nth-child(3),
     #taxOrdinanceTable td:nth-child(3) {
+      /* DATE RECEIVED */
       width: 90px !important;
       min-width: 90px !important;
       max-width: 90px !important;
@@ -974,9 +988,18 @@
 
     #taxOrdinanceTable th:nth-child(4),
     #taxOrdinanceTable td:nth-child(4) {
-      width: 100px !important;
-      min-width: 100px !important;
-      max-width: 100px !important;
+      /* COMMENTS - wider than Actions */
+      width: 140px !important;
+      min-width: 140px !important;
+      max-width: 140px !important;
+    }
+
+    #taxOrdinanceTable th:nth-child(5),
+    #taxOrdinanceTable td:nth-child(5) {
+      /* ACTIONS - only contains Edit button */
+      width: 80px !important;
+      min-width: 80px !important;
+      max-width: 80px !important;
     }
   }
 
@@ -995,7 +1018,7 @@
     .action-buttons {
       flex-direction: column;
       gap: 3px;
-      min-width: 80px;
+      min-width: 60px;
     }
 
     .action-buttons .btn {
@@ -1008,6 +1031,7 @@
     /* Further adjust column widths for small screens */
     #taxOrdinanceTable th:nth-child(1),
     #taxOrdinanceTable td:nth-child(1) {
+      /* ORDINANCE NO. */
       width: 80px !important;
       min-width: 80px !important;
       max-width: 80px !important;
@@ -1015,12 +1039,14 @@
 
     #taxOrdinanceTable th:nth-child(2),
     #taxOrdinanceTable td:nth-child(2) {
-      width: calc(100% - 230px) !important;
+      /* PARTICULAR(S) */
+      width: calc(100% - 335px) !important;
       min-width: 100px !important;
     }
 
     #taxOrdinanceTable th:nth-child(3),
     #taxOrdinanceTable td:nth-child(3) {
+      /* DATE RECEIVED */
       width: 75px !important;
       min-width: 75px !important;
       max-width: 75px !important;
@@ -1028,9 +1054,18 @@
 
     #taxOrdinanceTable th:nth-child(4),
     #taxOrdinanceTable td:nth-child(4) {
-      width: 75px !important;
-      min-width: 75px !important;
-      max-width: 75px !important;
+      /* COMMENTS - wider than Actions */
+      width: 110px !important;
+      min-width: 110px !important;
+      max-width: 110px !important;
+    }
+
+    #taxOrdinanceTable th:nth-child(5),
+    #taxOrdinanceTable td:nth-child(5) {
+      /* ACTIONS - only contains Edit button */
+      width: 70px !important;
+      min-width: 70px !important;
+      max-width: 70px !important;
     }
   }
 
@@ -1259,5 +1294,103 @@
   th.sorting_asc::after,
   th.sorting_desc::after {
     display: none !important;
+  }
+
+  /* ============================================ */
+  /* PAGINATION STYLES */
+  /* ============================================ */
+  .pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 15px 0;
+    border-top: 1px solid #e9ecef;
+    margin-top: 10px;
+  }
+
+  .pagination-info {
+    font-size: 0.85rem;
+    color: #6c757d;
+  }
+
+  .pagination {
+    margin-bottom: 0;
+    gap: 4px;
+  }
+
+  .pagination .page-link {
+    color: #495057;
+    border: 1px solid #dee2e6;
+    border-radius: 4px !important;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    min-width: 36px;
+    text-align: center;
+  }
+
+  .pagination .page-link:hover {
+    background-color: #e9f2ff;
+    border-color: var(--primary-blue);
+    color: var(--primary-blue);
+    transform: translateY(-1px);
+  }
+
+  .pagination .page-item.active .page-link {
+    background-color: var(--primary-blue);
+    border-color: var(--primary-blue);
+    color: white;
+    box-shadow: 0 2px 6px rgba(44, 128, 255, 0.3);
+  }
+
+  .pagination .page-item.disabled .page-link {
+    color: #adb5bd;
+    pointer-events: none;
+    background-color: #f8f9fa;
+    border-color: #dee2e6;
+    opacity: 0.6;
+  }
+
+  .pagination .page-item:first-child .page-link,
+  .pagination .page-item:last-child .page-link {
+    font-size: 0.75rem;
+  }
+
+  /* Mobile pagination */
+  @media (max-width: 768px) {
+    .pagination-container {
+      flex-direction: column;
+      text-align: center;
+      gap: 10px;
+      padding: 10px 0;
+    }
+
+    .pagination-info {
+      font-size: 0.75rem;
+      order: 1;
+    }
+
+    .pagination {
+      order: 0;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .pagination .page-link {
+      padding: 5px 9px;
+      font-size: 0.75rem;
+      min-width: 32px;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .pagination .page-link {
+      padding: 4px 7px;
+      font-size: 0.7rem;
+      min-width: 28px;
+    }
   }
 </style>

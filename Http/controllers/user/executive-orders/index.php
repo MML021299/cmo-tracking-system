@@ -23,6 +23,33 @@ if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] == 1) 
 $isAdmin = isset($_SESSION['user']['is_admin']) ? $_SESSION['user']['is_admin'] : 0;
 
 // ============================================
+// Helper function to extract sortable value from order number
+// Handles formats like "2026-001", "2026-001A", "2025-100B" etc.
+// Returns a string that can be compared with strcmp for proper ordering
+// ============================================
+function getSortableOrderValue($orderNumber)
+{
+  // Extract series year (e.g., 2026 from "2026-001")
+  preg_match('/(\d{4})/i', $orderNumber, $yearMatch);
+  $year = $yearMatch ? $yearMatch[1] : '0000';
+
+  // Extract the numeric portion after the year (e.g., 001 from "2026-001")
+  // This gets the digits that come after the year and dash
+  preg_match('/\d{4}-(\d+)/i', $orderNumber, $numMatch);
+  $number = $numMatch ? str_pad($numMatch[1], 6, '0', STR_PAD_LEFT) : '000000';
+
+  // Extract the letter suffix if any (e.g., A from "2026-001A")
+  preg_match('/\d{4}-\d+([A-Z]*)/i', $orderNumber, $suffixMatch);
+  $suffix = $suffixMatch ? strtoupper($suffixMatch[1]) : '';
+
+  // Pad suffix so empty suffix sorts before any letter suffix
+  // e.g., "2026-001" comes before "2026-001A"
+  $suffixPadded = str_pad($suffix, 3, ' ', STR_PAD_RIGHT);
+
+  return $year . $number . $suffixPadded;
+}
+
+// ============================================
 // EXPORT DATA ENDPOINT
 // Returns ALL records within the given filter criteria.
 // This bypasses pagination so exports include every matching record.
@@ -42,13 +69,19 @@ if (isset($_GET['export_data']) && $_GET['export_data'] == '1') {
   $exportWhereClause = !empty($exportWhere) ? 'WHERE ' . implode(' AND ', $exportWhere) : '';
 
   // Fetch ALL matching executive order records (no LIMIT/OFFSET)
+  // ORDER BY order_number DESC to sort by Order No.
   $allExecutiveOrders = $db->query(
     "SELECT id, order_number, particular, date_signed, action_taken, document_file, comment, is_deleted
        FROM executive_orders
        $exportWhereClause
-       ORDER BY date_signed DESC, order_number DESC",
+       ORDER BY order_number DESC",
     $exportParams
   )->get();
+
+  // Sort by the custom order number ordering (year first, then number, then suffix)
+  usort($allExecutiveOrders, function ($a, $b) {
+    return strcmp(getSortableOrderValue($b['order_number']), getSortableOrderValue($a['order_number']));
+  });
 
   echo json_encode([
     'success' => true,
@@ -122,13 +155,26 @@ if ($page > $totalPages && $totalPages > 0) {
   $offset = 0;
 }
 
-// Get paginated records
-$dataQuery = "SELECT id, order_number, particular, date_signed, action_taken, document_file, comment, is_deleted
-              FROM executive_orders
-              $whereClause
-              ORDER BY date_signed DESC, order_number DESC
-              LIMIT $perPage OFFSET $offset";
-$executiveOrders = $db->query($dataQuery, $params)->get();
+// ============================================
+// Fetch ALL matching records, then sort in PHP using the custom
+// order-number ordering (year first, then number, then suffix).
+// This mirrors the Appropriation page's sort logic. Pagination is applied
+// AFTER the PHP sort so page ordering stays consistent.
+// ============================================
+$allExecutiveOrders = $db->query(
+  "SELECT id, order_number, particular, date_signed, action_taken, document_file, comment, is_deleted
+    FROM executive_orders
+    $whereClause",
+  $params
+)->get();
+
+// Sort by the custom order number ordering (descending)
+usort($allExecutiveOrders, function ($a, $b) {
+  return strcmp(getSortableOrderValue($b['order_number']), getSortableOrderValue($a['order_number']));
+});
+
+// Slice the sorted array for the current page
+$executiveOrders = array_slice($allExecutiveOrders, $offset, $perPage);
 
 // Pagination info for the view
 $pagination = [

@@ -111,7 +111,7 @@ try {
     // Success response
     echo json_encode([
         'success' => true,
-        'message' => 'Registration successful! You can now login with your credentials.'
+        'message' => 'Registration successful! Please contact Admin to activate your account.'
     ]);
 } catch (Exception $e) {
     error_log('Registration Error: ' . $e->getMessage());

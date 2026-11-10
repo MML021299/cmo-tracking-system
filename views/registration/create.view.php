@@ -627,7 +627,7 @@
 
             // Store success message in sessionStorage to display on login page
             sessionStorage.setItem('registrationSuccess', 'true');
-            sessionStorage.setItem('successMessage', 'Registration successful! You can now login with your new account.');
+            sessionStorage.setItem('successMessage', 'Registration successful! Please contact Admin to activate your account.');
 
             // Clear form
             form[0].reset();

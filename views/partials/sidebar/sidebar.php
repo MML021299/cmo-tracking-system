@@ -8,6 +8,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="<?= htmlspecialchars(csrf_token(), ENT_QUOTES) ?>" />
   <title><?php echo $pageTitle ?? 'Dashboard'; ?> - OFFICE OF THE CITY MAYOR TRACKING SYSTEM</title>
   <!-- Bootstrap 4 CSS -->
   <link
@@ -631,6 +632,27 @@
       transition: all 0.3s ease;
     }
   </style>
+
+  <!-- Global CSRF-aware AJAX setup -->
+  <script>
+    (function() {
+      var token = document.querySelector('meta[name="csrf-token"]');
+      if (!token) return;
+      var csrfToken = token.getAttribute('content');
+
+      if (window.jQuery) {
+        jQuery.ajaxSetup({
+          headers: {
+            'X-CSRF-Token': csrfToken
+          }
+        });
+      }
+
+      window.getCsrfToken = function() {
+        return csrfToken;
+      };
+    })();
+  </script>
 </head>
 
 <body>

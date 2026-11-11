@@ -236,6 +236,7 @@ require base_path('views/user/office-orders/styles.php');
           </button>
         </div>
         <form id="createOfficeOrderForm" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
             <div class="form-row">
               <div class="col-md-6 col-sm-12">
@@ -378,6 +379,7 @@ require base_path('views/user/office-orders/styles.php');
           </button>
         </div>
         <form id="editOfficeOrderForm" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <input type="hidden" id="editOfficeOrderId" name="id">
           <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
             <div class="form-row">

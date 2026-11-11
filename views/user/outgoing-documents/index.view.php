@@ -242,6 +242,7 @@ require base_path('views/user/outgoing-documents/styles.php');
           </button>
         </div>
         <form id="createOutgoingDocumentForm" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
             <div class="form-row">
               <div class="col-md-6 col-sm-12">
@@ -410,6 +411,7 @@ require base_path('views/user/outgoing-documents/styles.php');
           </button>
         </div>
         <form id="editOutgoingDocumentForm" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <input type="hidden" id="editOutgoingDocumentId" name="id">
           <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
             <div class="form-row">

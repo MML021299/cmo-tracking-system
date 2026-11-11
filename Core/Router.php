@@ -12,7 +12,7 @@ class Router {
             'uri' => $uri,
             'controller' => $controller,
             'method' => $method,
-            'middleware' => null
+            'middleware' => [],
         ];
 
         return $this;
@@ -39,16 +39,16 @@ class Router {
     }
 
     public function only($key) {
-        $this->routes[array_key_last($this->routes)]['middleware'] = $key;
+        $this->routes[array_key_last($this->routes)]['middleware'][] = $key;
         return $this;
     }
 
     public function route($uri, $method) {
         foreach($this->routes as $route) {
             if ($route['uri'] === $uri && $route['method'] === strtoupper($method)) {
-                // middleware
-                Middleware::resolve($route['middleware']);
-                
+                foreach ($route['middleware'] as $mw) {
+                    Middleware::resolve($mw);
+                }
                 return require base_path('Http/controllers/' . $route['controller']);
             }
         }

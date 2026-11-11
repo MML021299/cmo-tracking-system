@@ -236,6 +236,7 @@ require base_path('views/user/executive-orders/styles.php');
           </button>
         </div>
         <form id="createExecutiveOrderForm" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
             <!-- First Row: ORDER NO. and DATE SIGNED -->
             <div class="form-row">
@@ -379,6 +380,7 @@ require base_path('views/user/executive-orders/styles.php');
           </button>
         </div>
         <form id="editExecutiveOrderForm" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <input type="hidden" id="editExecutiveOrderId" name="id">
           <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
             <!-- First Row: ORDER NO. and DATE SIGNED -->

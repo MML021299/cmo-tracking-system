@@ -202,6 +202,7 @@ require base_path('views/user/legislations/incoming-received-documents/styles.ph
           </button>
         </div>
         <form id="createDocumentForm" action="/incoming-received-document/create" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <div class="modal-body">
             <div class="form-row">
               <div class="col-md-6 col-sm-12">
@@ -376,6 +377,7 @@ require base_path('views/user/legislations/incoming-received-documents/styles.ph
           </button>
         </div>
         <form id="updateDocumentForm" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <div class="modal-body p-4">
             <!-- Hidden field to store row ID -->
             <input type="hidden" id="updateRowId" name="id" />
@@ -663,6 +665,7 @@ require base_path('views/user/legislations/incoming-received-documents/styles.ph
           </button>
         </div>
         <form id="editSubjectForm">
+          <?= csrf_field() ?>
           <div class="modal-body">
             <input type="hidden" id="editSubjectId" name="id" />
             <input type="hidden" id="editSubjectUserId" name="user_id" value="<?php echo $_SESSION['user']['id'] ?? ''; ?>" />

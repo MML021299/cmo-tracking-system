@@ -239,6 +239,7 @@ require base_path('views/user/legislations/agreements/styles.php');
           </button>
         </div>
         <form id="createAgreementForm" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <div class="modal-body">
             <div class="form-row">
               <div class="col-md-6 col-sm-12">
@@ -372,6 +373,7 @@ require base_path('views/user/legislations/agreements/styles.php');
           </button>
         </div>
         <form id="editAgreementForm" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <input type="hidden" id="editAgreementId" name="id">
           <div class="modal-body" style="max-height: 70vh; overflow-y: auto; padding: 20px;">
             <div class="form-row mb-2">

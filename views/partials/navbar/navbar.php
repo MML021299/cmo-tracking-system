@@ -260,13 +260,13 @@
         methodInput.value = 'DELETE';
         form.appendChild(methodInput);
 
-        // Add CSRF token if available
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
-        if (csrfToken) {
+        // CSRF token (from meta tag)
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        if (csrfMeta) {
           const csrfInput = document.createElement('input');
           csrfInput.type = 'hidden';
           csrfInput.name = '_token';
-          csrfInput.value = csrfToken;
+          csrfInput.value = csrfMeta.getAttribute('content');
           form.appendChild(csrfInput);
         }
 

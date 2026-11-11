@@ -6,8 +6,9 @@ class Middleware
 {
     public const MAP = [
         'guest' => Guest::class,
-        'auth' => Auth::class,
-        'admin' => Admin::class
+        'auth'  => Auth::class,
+        'admin' => Admin::class,
+        'csrf'  => Csrf::class,
     ];
 
     public static function resolve($key)

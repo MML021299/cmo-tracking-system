@@ -227,6 +227,7 @@ require base_path('views/user/communication/styles.php');
           </button>
         </div>
         <form id="createItemForm" action="/communication/create" method="POST">
+          <?= csrf_field() ?>
           <div class="modal-body">
             <div class="form-row">
               <div class="col-md-6 col-sm-12">
@@ -588,6 +589,7 @@ require base_path('views/user/communication/styles.php');
           </button>
         </div>
         <form id="updateItemForm" method="POST">
+          <?= csrf_field() ?>
           <div class="modal-body p-4">
             <!-- Hidden field to store row ID -->
             <input type="hidden" id="updateRowId" name="id" />
@@ -825,6 +827,7 @@ require base_path('views/user/communication/styles.php');
         </div>
         <div class="modal-body">
           <form id="editParticularForm">
+            <?= csrf_field() ?>
             <!-- IMPORTANT: Make sure the hidden inputs have the correct names -->
             <input type="hidden" id="editParticularCommId" name="commId" value="">
             <input type="hidden" id="editParticularHistoryId" name="id" value="">
@@ -893,6 +896,7 @@ require base_path('views/user/communication/styles.php');
         </div>
         <div class="modal-body">
           <form id="editFileCopyForm">
+            <?= csrf_field() ?>
             <input type="hidden" id="editFileCopyCommId" name="commId" value="">
 
             <div class="form-group">

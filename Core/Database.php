@@ -17,7 +17,7 @@ class Database
         $dbname = $config['dbname'] ?? '';
         $charset = $config['charset'] ?? 'utf8mb4';
 
-        $username = $config['username'] ?? '';
+        $username = $config['username'] ?? 'root';
         $password = $config['password'] ?? '';
 
         $dsn = "mysql:host={$host};port={$port};dbname={$dbname};charset={$charset}";

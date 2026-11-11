@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="<?= htmlspecialchars(csrf_token(), ENT_QUOTES) ?>" />
   <title>Login - OFFICE OF THE CITY MAYOR TRACKING SYSTEM</title>
   <!-- Bootstrap 4 CSS -->
   <link
@@ -504,10 +505,14 @@
     // Actual API call function
     async function attemptLogin(username, password) {
       try {
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
         const response = await fetch('/session', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'X-CSRF-Token': csrfToken,
           },
           body: JSON.stringify({
             username: username,
@@ -517,7 +522,7 @@
 
         const data = await response.json();
 
-        if (response.ok) {
+        if (response.ok && data.success === true) {
           return {
             success: true,
             message: "Login successful!"

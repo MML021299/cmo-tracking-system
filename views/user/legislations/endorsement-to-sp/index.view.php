@@ -230,6 +230,7 @@ require base_path('views/user/legislations/endorsement-to-sp/styles.php');
           </button>
         </div>
         <form id="createEndorsementForm" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <div class="modal-body">
             <div class="form-row">
               <div class="col-md-6 col-sm-12">
@@ -367,6 +368,7 @@ require base_path('views/user/legislations/endorsement-to-sp/styles.php');
           </button>
         </div>
         <form id="editEndorsementForm" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <input type="hidden" id="editEndorsementId" name="id">
           <div class="modal-body">
             <div class="form-row">

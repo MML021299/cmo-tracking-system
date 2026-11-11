@@ -201,6 +201,7 @@ require base_path('views/user/legislations/ordinance/general/styles.php');
           </button>
         </div>
         <form id="createOrdinanceForm" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <div class="modal-body">
             <div class="form-row">
               <div class="col-md-6 col-sm-12">
@@ -330,6 +331,7 @@ require base_path('views/user/legislations/ordinance/general/styles.php');
           </button>
         </div>
         <form id="editOrdinanceForm" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <input type="hidden" id="editOrdinanceId" name="id">
           <div class="modal-body">
             <div class="form-row">

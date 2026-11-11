@@ -31,6 +31,9 @@ class Authenticator {
             'user_id' => $user['id'],
             'is_admin' => $user['is_admin']
         ];
+
+        // Rotate CSRF token on login
+        \Core\Csrf::rotate();
     }
 
     public function logout() {

@@ -2,6 +2,7 @@
 
 use Core\Response;
 use Core\Session;
+use Core\Csrf;
 
 function dd($value)
 {
@@ -47,4 +48,18 @@ function redirect($path) {
 
 function old($key, $default = null) {
     return Session::get('old')[$key] ?? $default;
+}
+
+/**
+ * Get the current CSRF token
+ */
+function csrf_token(): string {
+    return Csrf::token();
+}
+
+/**
+ * Render a hidden input field for forms.
+ */
+function csrf_field(): string {
+    return '<input type="hidden" name="' . Csrf::FIELD_NAME . '" value="' . htmlspecialchars(Csrf::token(), ENT_QUOTES) . '">';
 }

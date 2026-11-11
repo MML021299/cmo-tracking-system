@@ -215,6 +215,7 @@ require base_path('views/user/legislations/resolutions/styles.php');
           </button>
         </div>
         <form id="createResolutionForm" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <div class="modal-body">
             <div class="form-row">
               <div class="col-md-6 col-sm-12">
@@ -342,6 +343,7 @@ require base_path('views/user/legislations/resolutions/styles.php');
           </button>
         </div>
         <form id="editResolutionForm" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <input type="hidden" id="editResolutionId" name="id">
           <div class="modal-body">
             <div class="form-row">

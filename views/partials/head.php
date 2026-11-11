@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="<?= htmlspecialchars(csrf_token(), ENT_QUOTES) ?>" />
   <title>
     <?php echo $pageTitle; ?> - OFFICE OF THE CITY MAYOR TRACKING SYSTEM
   </title>
@@ -47,4 +48,27 @@
 
   <!-- Sidebar JavaScript -->
   <script src="sidebar.js"></script>
+
+  <!-- Global CSRF-aware AJAX setup -->
+  <script>
+    (function() {
+      var token = document.querySelector('meta[name="csrf-token"]');
+      if (!token) return;
+      var csrfToken = token.getAttribute('content');
+
+      // jQuery AJAX — automatically attach header to every non-GET request
+      if (window.jQuery) {
+        jQuery.ajaxSetup({
+          headers: {
+            'X-CSRF-Token': csrfToken
+          }
+        });
+      }
+
+      // Expose a getter for raw fetch() calls
+      window.getCsrfToken = function() {
+        return csrfToken;
+      };
+    })();
+  </script>
 </head>

@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="<?= htmlspecialchars(csrf_token(), ENT_QUOTES) ?>" />
   <title>Register - OFFICE OF THE CITY MAYOR TRACKING SYSTEM</title>
   <!-- Bootstrap 4 CSS -->
   <link
@@ -620,6 +621,9 @@
         type: 'POST',
         data: form.serialize(),
         dataType: 'json',
+        headers: {
+          'X-CSRF-Token': (document.querySelector('meta[name="csrf-token"]') || {}).content || ''
+        },
         success: function(response) {
           if (response.success) {
             // Show brief success message

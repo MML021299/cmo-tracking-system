@@ -553,15 +553,14 @@
     const currentFileContainer = $('#currentFileContainer');
     currentFileContainer.empty();
     const fileUrl = $(rowElement).attr('data-file');
+    const fileName = $(rowElement).attr('data-filename') || 'View file';
 
     if (fileUrl) {
       currentFileContainer.html(`
         <div class="alert alert-info py-2" style="font-size: 0.75rem;">
           <i class="fas fa-paperclip mr-1"></i>
           Current file: 
-          <a href="${fileUrl}" target="_blank" class="ml-1">
-            ${fileUrl.split('/').pop()}
-          </a>
+          <a href="${fileUrl}" target="_blank" class="ml-1">${fileName}</a>
         </div>
       `);
     }

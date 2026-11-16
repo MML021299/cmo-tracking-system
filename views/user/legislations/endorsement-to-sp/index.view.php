@@ -109,7 +109,8 @@ require base_path('views/user/legislations/endorsement-to-sp/styles.php');
             ?>
             <tr class="<?php echo $rowClass; ?> table-fade-in"
               data-id="<?php echo $item['id']; ?>"
-              data-file="<?php echo !empty($item['document_file']) ? '/uploads/legislations/endorsements/' . htmlspecialchars($item['document_file']) : ''; ?>"
+              data-file="<?php echo !empty($item['document_file']) ? file_url('endorsement_to_sp', $item['document_file']) : ''; ?>"
+              data-filename="<?php echo htmlspecialchars($item['document_file'] ?? ''); ?>"
               data-deleted="<?php echo $isDeleted ? '1' : '0'; ?>"
               data-date="<?php echo !empty($item['date']) ? htmlspecialchars($item['date']) : ''; ?>"
               data-date-received="<?php echo !empty($item['date_received']) ? htmlspecialchars($item['date_received']) : ''; ?>"

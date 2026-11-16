@@ -118,7 +118,8 @@ require base_path('views/user/legislations/agreements/styles.php');
             ?>
             <tr class="<?php echo $rowClass; ?> table-fade-in"
               data-id="<?php echo $item['id']; ?>"
-              data-file="<?php echo !empty($item['document_file']) ? '/uploads/legislations/agreements/' . htmlspecialchars($item['document_file']) : ''; ?>"
+              data-file="<?php echo !empty($item['document_file']) ? file_url('agreements', $item['document_file']) : ''; ?>"
+              data-filename="<?php echo htmlspecialchars($item['document_file'] ?? ''); ?>"
               data-deleted="<?php echo $isDeleted ? '1' : '0'; ?>"
               data-date-signed="<?php echo htmlspecialchars($item['date_signed'] ?? ''); ?>"
               data-agreement="<?php echo htmlspecialchars($item['agreements'] ?? ''); ?>"

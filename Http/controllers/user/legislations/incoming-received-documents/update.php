@@ -241,7 +241,7 @@ try {
 
   // Add full file URL for immediate use
   if ($updatedRecord['document_file']) {
-    $responseData['data']['file_url'] = '/uploads/legislations/incoming_received_documents/' . $updatedRecord['document_file'];
+    $responseData['data']['file_url'] = file_url('incoming_received_documents', $updatedRecord['document_file']);
   }
 
   echo json_encode($responseData);

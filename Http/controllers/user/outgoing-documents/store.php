@@ -109,7 +109,7 @@ try {
 
   // Add full file URL for immediate use
   if ($newRecord['document_file']) {
-    $responseData['data']['file_url'] = '/uploads/outgoing_documents/' . $newRecord['document_file'];
+    $responseData['data']['file_url'] = file_url('outgoing_documents', $newRecord['document_file']);
   }
 
   // Return JSON response

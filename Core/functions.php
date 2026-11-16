@@ -63,3 +63,18 @@ function csrf_token(): string {
 function csrf_field(): string {
     return '<input type="hidden" name="' . Csrf::FIELD_NAME . '" value="' . htmlspecialchars(Csrf::token(), ENT_QUOTES) . '">';
 }
+
+/**
+ * Build an authenticated URL for an uploaded file.
+ * Use this instead of linking directly to /uploads/...
+ *
+ * @param string $area  One of the allow-listed areas in files/serve.php
+ * @param string $file  The filename stored in the DB (e.g. document_file column value)
+ * @param string $mode  'inline' (default) or 'download'
+ */
+function file_url($area, $file, $mode = 'inline') {
+    if (!$file) return '';
+    return '/files/serve?area=' . urlencode($area)
+         . '&file=' . urlencode($file)
+         . ($mode !== 'inline' ? '&mode=' . urlencode($mode) : '');
+}

@@ -470,6 +470,7 @@
       const dateSigned = row.attr('data-date-signed') || '';
       const comments = row.attr('data-comments') || '';
       const fileUrl = row.attr('data-file');
+      const fileName = $(row).attr('data-filename') || 'View file';
 
       // Populate edit form
       $('#editAgreementId').val(agreementId);
@@ -493,9 +494,7 @@
             <div class="alert alert-info py-2" style="font-size: 0.9rem;">
               <i class="fas fa-paperclip mr-1"></i>
               Current file: 
-              <a href="${fileUrl}" target="_blank" class="ml-1" id="currentFileLink">
-                ${fileName}
-              </a>
+              <a href="${fileUrl}" target="_blank" class="ml-1">${fileName}</a>
               <br>
               <small class="text-muted">Click to view current file</small>
             </div>

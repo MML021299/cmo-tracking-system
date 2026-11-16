@@ -116,7 +116,7 @@ try {
 
   // Add full file URL for immediate use - WITHOUT cache buster
   if ($newRecord['document_file']) {
-    $responseData['data']['file_url'] = '/uploads/legislations/agreements/' . $newRecord['document_file'];
+    $responseData['data']['file_url'] = file_url('agreements', $newRecord['document_file']);
   }
 
   // Return JSON response

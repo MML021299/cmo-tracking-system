@@ -15,6 +15,9 @@ $router->get('/dashboard-admin', '/admin/dashboard.php')->only('admin');
 // $router->patch('/users/approve', '/admin/users/approve.php')->only('admin');
 // $router->patch('/users/disable', '/admin/users/disable.php')->only('admin');
 
+// Authenticated file server — used by all modules to serve uploaded files safely
+$router->get('/files/serve', '/files/serve.php')->only('auth');
+
 $router->get('/communication-admin', '/admin/communication/index.php')->only('admin');
 $router->get('/communication-history', '/admin/communication-history/index.php')->only('auth');
 $router->get('/communication', '/user/communication/index.php')->only('auth');

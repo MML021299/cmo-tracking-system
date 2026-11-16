@@ -70,7 +70,8 @@ require base_path('views/user/legislations/resolutions/styles.php');
           <?php foreach ($resolutions as $item): ?>
             <tr class="table-fade-in"
               data-id="<?php echo $item['id']; ?>"
-              data-file="<?php echo !empty($item['document_file']) ? '/uploads/legislations/resolutions/' . htmlspecialchars($item['document_file']) : ''; ?>"
+              data-file="<?php echo !empty($item['document_file']) ? file_url('resolutions', $item['document_file']) : ''; ?>"
+              data-filename="<?php echo htmlspecialchars($item['document_file'] ?? ''); ?>"
               data-date-received="<?php echo htmlspecialchars($item['date_received'] ?? ''); ?>"
               data-order-number="<?php echo htmlspecialchars($item['order_number']); ?>"
               data-particular="<?php echo htmlspecialchars($item['particular']); ?>"

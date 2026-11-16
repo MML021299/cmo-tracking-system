@@ -83,7 +83,8 @@ require base_path('views/user/legislations/ordinance/appropriation/styles.php');
             ?>
             <tr class="table-fade-in"
               data-id="<?php echo $item['id']; ?>"
-              data-file="<?php echo !empty($item['document_file']) ? '/uploads/legislations/ordinances/appropriation/' . htmlspecialchars($item['document_file']) : ''; ?>"
+              data-file="<?php echo !empty($item['document_file']) ? file_url('appropriation', $item['document_file']) : ''; ?>"
+              data-filename="<?php echo htmlspecialchars($item['document_file'] ?? ''); ?>"
               data-date-received="<?php echo htmlspecialchars($item['date_received'] ?? ''); ?>"
               data-order-number="<?php echo htmlspecialchars($item['order_number']); ?>"
               data-particular="<?php echo htmlspecialchars($item['particular']); ?>"

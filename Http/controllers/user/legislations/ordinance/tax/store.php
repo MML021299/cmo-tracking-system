@@ -141,7 +141,7 @@ try {
 
   // Add full file URL for immediate use
   if ($newRecord['document_file']) {
-    $responseData['data']['file_url'] = '/uploads/legislations/ordinances/tax/' . $newRecord['document_file'];
+    $responseData['data']['file_url'] = file_url('tax', $newRecord['document_file']);
   }
 
   // Return JSON response

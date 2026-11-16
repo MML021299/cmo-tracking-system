@@ -78,7 +78,8 @@ require base_path('views/user/legislations/incoming-received-documents/styles.ph
             ?>
             <tr class="table-fade-in"
               data-id="<?php echo $document['id']; ?>"
-              data-file="<?php echo !empty($document['document_file']) ? '/uploads/legislations/incoming_received_documents/' . htmlspecialchars($document['document_file']) : ''; ?>"
+              data-file="<?php echo !empty($document['document_file']) ? file_url('incoming_received_documents', $document['document_file']) : ''; ?>"
+              data-filename="<?php echo htmlspecialchars($document['document_file'] ?? ''); ?>"
               data-original-date="<?php echo htmlspecialchars($document['date_received'] ?? ''); ?>">
               <td class="date-received"><?php echo htmlspecialchars($date_received); ?></td>
               <td class="ref-no-incoming"><?php echo htmlspecialchars($document['reference_code_incoming'] ?? ''); ?></td>

@@ -323,6 +323,7 @@
       const dateReceived = row.attr('data-date-received') || '';
       const comments = row.attr('data-comments') || '';
       const fileUrl = row.attr('data-file');
+      const fileName = $(row).attr('data-filename') || 'View file';
 
       // Populate edit form
       $('#editOrdinanceId').val(ordinanceId);
@@ -345,9 +346,7 @@
           <div class="alert alert-info py-2" style="font-size: 0.9rem;">
             <i class="fas fa-paperclip mr-1"></i>
             Current file: 
-            <a href="${fileUrl}" target="_blank" class="ml-1">
-              ${fileUrl.split('/').pop()}
-            </a>
+            <a href="${fileUrl}" target="_blank" class="ml-1">${fileName}</a>
           </div>
         `);
       }

@@ -194,7 +194,7 @@ try {
 
   // Add file URL if file exists
   if ($newRecord['document_file']) {
-    $responseData['data']['file_url'] = '/uploads/legislations/incoming_received_documents/' . $newRecord['document_file'];
+    $responseData['data']['file_url'] = file_url('incoming_received_documents', $newRecord['document_file']);
   }
 
   // Return success response

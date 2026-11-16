@@ -105,7 +105,8 @@ require base_path('views/user/executive-orders/styles.php');
             ?>
             <tr class="<?php echo $rowClass; ?> table-fade-in"
               data-id="<?php echo $item['id']; ?>"
-              data-file="<?php echo !empty($item['document_file']) ? '/uploads/executive_orders/' . htmlspecialchars($item['document_file']) : ''; ?>"
+              data-file="<?php echo !empty($item['document_file']) ? file_url('executive_orders', $item['document_file']) : ''; ?>"
+              data-filename="<?php echo htmlspecialchars($item['document_file'] ?? ''); ?>"
               data-deleted="<?php echo $isDeleted ? '1' : '0'; ?>"
               data-comment="<?php echo htmlspecialchars($item['comment'] ?? ''); ?>"
               data-order-number="<?php echo htmlspecialchars($item['order_number']); ?>"

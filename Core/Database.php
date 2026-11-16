@@ -3,7 +3,6 @@
 namespace Core;
 
 use PDO;
-use PDOException;
 
 class Database
 {
@@ -12,30 +11,10 @@ class Database
 
     public function __construct($config)
     {
-        $host = $config['host'] ?? 'mysql';
-        $port = $config['port'] ?? 3306;
-        $dbname = $config['dbname'] ?? '';
-        $charset = $config['charset'] ?? 'utf8mb4';
-
-        $username = $config['username'] ?? 'root';
-        $password = $config['password'] ?? '';
-
-        $dsn = "mysql:host={$host};port={$port};dbname={$dbname};charset={$charset}";
-
-        try {
-            $this->connection = new PDO(
-                $dsn,
-                $username,
-                $password,
-                [
-                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                    PDO::ATTR_EMULATE_PREPARES => false,
-                ]
-            );
-        } catch (PDOException $exception) {
-            throw $exception;
-        }
+        $dsn = 'mysql:' . http_build_query($config, '', ';');
+        $this->connection = new PDO($dsn, 'root', '', [
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+        ]);
 
         // Update last activity automatically if user is logged in
         $this->updateLastActivity();

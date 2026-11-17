@@ -9,6 +9,7 @@ class Middleware
         'auth'  => Auth::class,
         'admin' => Admin::class,
         'csrf'  => Csrf::class,
+        'activity' => Activity::class,
     ];
 
     public static function resolve($key)

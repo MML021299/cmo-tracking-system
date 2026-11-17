@@ -15,22 +15,6 @@ class Database
         $this->connection = new PDO($dsn, 'root', '', [
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
         ]);
-
-        // Update last activity automatically if user is logged in
-        $this->updateLastActivity();
-    }
-
-    private function updateLastActivity()
-    {
-        if (isset($_SESSION['user']['user_id'])) {
-            $stmt = $this->connection->prepare(
-                "UPDATE users SET last_activity = NOW() WHERE id = ?"
-            );
-
-            $stmt->execute([
-                $_SESSION['user']['user_id']
-            ]);
-        }
     }
 
     public function query($query, $params = [])

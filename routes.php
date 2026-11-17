@@ -4,17 +4,6 @@ $router->get('/dashboard', '/user/dashboard.php')->only('auth');
 // $router->get('/dashboard-admin', '/admin/dashboard.php')->only('auth');
 $router->get('/dashboard-admin', '/admin/dashboard.php')->only('admin');
 
-/* Disable for now */
-// $router->get('/admin-settings', '/admin/settings/index.php')->only('admin');
-
-/* Disable for now */
-// // $router->get('/users-admin', '/admin/users/index.php')->only('auth');
-// $router->get('/users', '/admin/users/index.php')->only('admin');
-// $router->delete('/users', '/admin/users/destroy.php')->only('admin');
-// $router->patch('/users/update', '/admin/users/update.php')->only('admin');
-// $router->patch('/users/approve', '/admin/users/approve.php')->only('admin');
-// $router->patch('/users/disable', '/admin/users/disable.php')->only('admin');
-
 // Authenticated file server — used by all modules to serve uploaded files safely
 $router->get('/files/serve', '/files/serve.php')->only('auth');
 
@@ -99,7 +88,6 @@ $router->post('/endorsement-to-sp/restore', '/user/legislations/endorsement-to-s
 $router->get('/register', '/registration/create.php')->only('guest');
 $router->post('/register', '/registration/store.php')->only('guest')->only('csrf');
 
-// $router->get('/login', '/session/create.php')->only('guest'); // old login
-$router->get('/', '/index.php')->only('guest');
+$router->get('/', '/index.php')->only('guest'); // login page
 $router->post('/session', '/session/store.php')->only('guest')->only('csrf');
 $router->delete('/session', '/session/destroy.php')->only('auth')->only('csrf');

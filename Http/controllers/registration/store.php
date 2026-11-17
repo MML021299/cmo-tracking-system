@@ -90,21 +90,18 @@ try {
             first_name, 
             last_name, 
             username, 
-            password, 
-            status
+            password
         ) VALUES(
             :firstName, 
             :lastName, 
             :username, 
-            :password, 
-            :status
+            :password
         )',
         [
             'firstName' => $firstName,
-            'lastName' => $lastName,
-            'username' => $username,
-            'password' => password_hash($password, PASSWORD_BCRYPT),
-            'status' => 'Active'
+            'lastName'  => $lastName,
+            'username'  => $username,
+            'password'  => password_hash($password, PASSWORD_BCRYPT),
         ]
     );
 

@@ -499,19 +499,39 @@
 
       const icon = type === "success" ? "check" : "exclamation";
 
-      snackbar.innerHTML = `
-                <div class="snackbar-icon">
-                    <i class="fas fa-${icon}"></i>
-                </div>
-                <div class="snackbar-content">
-                    <div class="snackbar-title">${title}</div>
-                    <p class="snackbar-message">${message}</p>
-                </div>
-                <button class="snackbar-close" onclick="removeSnackbar(this.parentElement)">
-                    <i class="fas fa-times"></i>
-                </button>
-            `;
+      // Build snackbar elements safely so server-provided messages are treated as text.
+      const iconContainer = document.createElement("div");
+      iconContainer.className = "snackbar-icon";
+      const iconElement = document.createElement("i");
+      iconElement.className = `fas fa-${icon}`;
+      iconContainer.appendChild(iconElement);
 
+      const content = document.createElement("div");
+      content.className = "snackbar-content";
+
+      const titleElement = document.createElement("div");
+      titleElement.className = "snackbar-title";
+      titleElement.textContent = title;
+
+      const messageElement = document.createElement("p");
+      messageElement.className = "snackbar-message";
+      messageElement.textContent = message;
+
+      content.appendChild(titleElement);
+      content.appendChild(messageElement);
+
+      const closeButton = document.createElement("button");
+      closeButton.className = "snackbar-close";
+      closeButton.type = "button";
+      closeButton.setAttribute("aria-label", "Close notification");
+      closeButton.innerHTML = '<i class="fas fa-times"></i>';
+      closeButton.addEventListener("click", function() {
+        removeSnackbar(snackbar);
+      });
+
+      snackbar.appendChild(iconContainer);
+      snackbar.appendChild(content);
+      snackbar.appendChild(closeButton);
       snackbarContainer.appendChild(snackbar);
 
       // Show snackbar with animation
@@ -547,44 +567,22 @@
       $('.invalid-feedback').text('');
     }
 
-    // Display specific field error
-    function displayFieldError(field, message) {
-      $(`#${field}`).addClass('is-invalid');
-      $(`#${field}Error`).text(message);
+    // Display every server-side validation error in its own snackbar.
+    function displayRegistrationErrors(errors) {
+      Object.entries(errors).forEach(([field, message], index) => {
+        const errorMessage = Array.isArray(message) ? message.join(' ') : String(message);
+
+        // Slightly stagger notifications so each one is visible in sequence.
+        setTimeout(() => {
+          showSnackbar(
+            'error',
+            'Registration Error',
+            errorMessage,
+            7000
+          );
+        }, index * 250);
+      });
     }
-
-    // Real-time password confirmation check (client-side only for UX)
-    $('#confirmPassword').on('input', function() {
-      const password = $('#password').val();
-      const confirmPassword = $(this).val();
-
-      if (confirmPassword && password !== confirmPassword) {
-        $(this).addClass('is-invalid');
-        $('#confirmPasswordError').text('Passwords do not match');
-      } else if (confirmPassword) {
-        $(this).removeClass('is-invalid');
-        $(this).addClass('is-valid');
-        $('#confirmPasswordError').text('');
-      } else {
-        $(this).removeClass('is-invalid is-valid');
-        $('#confirmPasswordError').text('');
-      }
-    });
-
-    // Also check password field for consistency
-    $('#password').on('input', function() {
-      const password = $(this).val();
-      const confirmPassword = $('#confirmPassword').val();
-
-      if (confirmPassword && password !== confirmPassword) {
-        $('#confirmPassword').addClass('is-invalid');
-        $('#confirmPasswordError').text('Passwords do not match');
-      } else if (confirmPassword) {
-        $('#confirmPassword').removeClass('is-invalid');
-        $('#confirmPassword').addClass('is-valid');
-        $('#confirmPasswordError').text('');
-      }
-    });
 
     // Form submission handler
     $('#registerForm').on('submit', function(e) {
@@ -600,14 +598,18 @@
       let hasError = false;
       $('input[required]').each(function() {
         if (!$(this).val().trim()) {
-          const fieldName = $(this).attr('id');
-          displayFieldError(fieldName, 'This field is required');
           hasError = true;
         }
       });
 
       if (hasError) {
-        showSnackbar('error', 'Validation Error', 'Please fill in all required fields');
+        const requiredErrors = {};
+        $('input[required]').each(function() {
+          if (!$(this).val().trim()) {
+            requiredErrors[$(this).attr('id')] = 'This field is required';
+          }
+        });
+        displayRegistrationErrors(requiredErrors);
         return;
       }
 
@@ -640,27 +642,22 @@
             window.location.href = '/';
           } else {
             // Handle server-side errors
-            if (response.errors) {
-              // Display field-specific errors
-              Object.keys(response.errors).forEach(field => {
-                displayFieldError(field, response.errors[field]);
-              });
-
-              // Show general error message
-              const errorMessage = response.message || 'Please fix the errors below';
-              showSnackbar('error', 'Registration Failed', errorMessage);
+            if (response.errors && Object.keys(response.errors).length) {
+              displayRegistrationErrors(response.errors);
             } else {
               showSnackbar('error', 'Registration Failed', response.message || 'Registration failed. Please try again.');
             }
           }
         },
         error: function(xhr, status, error) {
+          let errorResponse = null;
           let errorMessage = 'An error occurred. Please try again.';
 
-          // Try to parse error response
+          // Try to parse JSON error response. Validation failures commonly use HTTP 422,
+          // which jQuery sends to this error callback rather than the success callback.
           try {
             if (xhr.responseText) {
-              const errorResponse = JSON.parse(xhr.responseText);
+              errorResponse = JSON.parse(xhr.responseText);
               if (errorResponse.message) {
                 errorMessage = errorResponse.message;
               }
@@ -669,7 +666,13 @@
             // If we can't parse JSON, use default message
           }
 
-          showSnackbar('error', 'Error', errorMessage);
+          // Show each validation error separately instead of the generic response message.
+          if (errorResponse && errorResponse.errors && Object.keys(errorResponse.errors).length) {
+            displayRegistrationErrors(errorResponse.errors);
+          } else {
+            showSnackbar('error', 'Registration Failed', errorMessage);
+          }
+
           console.error('Registration error:', error);
         },
         complete: function() {

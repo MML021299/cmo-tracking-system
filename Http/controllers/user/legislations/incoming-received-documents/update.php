@@ -137,11 +137,11 @@ try {
 
   // Get user info
   $user = $db->query("SELECT first_name, last_name FROM users WHERE id = :id", [
-    'id' => $_POST['user_id'] ?? $_SESSION['user']['user_id'] ?? $_SESSION['user']['id'] ?? 0
+    'id' => $_SESSION['user']['user_id'] ?? $_SESSION['user']['id'] ?? 0
   ])->get();
 
   $user_name = !empty($user) ? strtoupper($user[0]['first_name'] . ' ' . $user[0]['last_name']) : 'Unknown';
-  $user_id = $_POST['user_id'] ?? $_SESSION['user']['user_id'] ?? $_SESSION['user']['id'] ?? 0;
+  $user_id = $_SESSION['user']['user_id'] ?? $_SESSION['user']['id'] ?? 0;
 
   // Prepare update parameters
   $updateParams = [
@@ -153,7 +153,7 @@ try {
     'action_taken' => strtoupper(trim($_POST['action_taken'] ?? 'Pending')),
     'reference_code_outgoing' => strtoupper(trim($_POST['reference_code_outgoing'] ?? '')),
     'remarks' => strtoupper(trim($_POST['remarks'] ?? '')),
-    'user_id' => $user_id
+    'user_id' => (int) $user_id
   ];
 
   // Only include document_file if we have a value

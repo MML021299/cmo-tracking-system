@@ -126,7 +126,7 @@ try {
       'reference_code_outgoing' => strtoupper(trim($_POST['reference_code_outgoing'] ?? '')),
       'remarks' => strtoupper(trim($_POST['remarks'] ?? '')),
       'document_file' => $uploadedFileName, // Can be null
-      'user_id' => $user_id
+      'user_id' => (int) $user_id
     ]
   );
 

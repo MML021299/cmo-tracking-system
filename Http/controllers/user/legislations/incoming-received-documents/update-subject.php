@@ -34,11 +34,11 @@ try {
 
   // Get user info
   $user = $db->query("SELECT first_name, last_name FROM users WHERE id = :id", [
-    'id' => $_POST['user_id'] ?? $_SESSION['user']['user_id'] ?? $_SESSION['user']['id'] ?? 0
+    'id' => $_SESSION['user']['user_id'] ?? $_SESSION['user']['id'] ?? 0
   ])->get();
 
   $user_name = !empty($user) ? strtoupper($user[0]['first_name'] . ' ' . $user[0]['last_name']) : 'Unknown';
-  $user_id = $_POST['user_id'] ?? $_SESSION['user']['user_id'] ?? $_SESSION['user']['id'] ?? 0;
+  $user_id = $_SESSION['user']['user_id'] ?? $_SESSION['user']['id'] ?? 0;
 
   // Update only the subject in the main table
   $db->query(
@@ -49,7 +49,7 @@ try {
     [
       'id' => $documentId,
       'subject' => $newSubject,
-      'user_id' => $user_id
+      'user_id' => (int) $user_id
     ]
   );
 

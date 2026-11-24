@@ -71,4 +71,115 @@
       };
     })();
   </script>
+
+  <!-- Disable modal forms during AJAX submission -->
+  <?php if (($currentPage ?? '') !== 'incoming-communication'): ?>
+    <script>
+      (function($) {
+        let submittingModalForm = null;
+
+        const formRequests = new WeakMap();
+        const requestForms = new WeakMap();
+        const originalStates = new WeakMap();
+
+        // Save the original disabled states BEFORE the module submit handler runs.
+        function saveOriginalStates(form) {
+          const controls = form.querySelectorAll(
+            'input, select, textarea, button'
+          );
+
+          const states = [];
+
+          controls.forEach(function(control) {
+            states.push({
+              element: control,
+              disabled: control.disabled
+            });
+          });
+
+          originalStates.set(form, states);
+        }
+
+        // Disable all controls inside the submitted modal form.
+        function disableModalForm(form) {
+          const controls = form.querySelectorAll(
+            'input, select, textarea, button'
+          );
+
+          controls.forEach(function(control) {
+            control.disabled = true;
+          });
+        }
+
+        // Restore the original disabled states after submission.
+        function enableModalForm(form) {
+          const states = originalStates.get(form);
+
+          if (!states) return;
+
+          states.forEach(function(state) {
+            state.element.disabled = state.disabled;
+          });
+
+          originalStates.delete(form);
+        }
+
+        // Capture the form submission before module-specific handlers execute.
+        document.addEventListener('submit', function(event) {
+          const form = event.target;
+
+          if (!(form instanceof HTMLFormElement)) return;
+          if (!form.closest('.modal')) return;
+
+          submittingModalForm = form;
+
+          // Save states before existing handlers disable their submit buttons.
+          saveOriginalStates(form);
+
+          // Clear the reference after all submit handlers have executed.
+          setTimeout(function() {
+            if (submittingModalForm === form) {
+              submittingModalForm = null;
+            }
+          }, 0);
+        }, true);
+
+        // Associate AJAX requests with their submitted modal forms.
+        $(document).ajaxSend(function(event, jqXHR) {
+          if (!submittingModalForm) return;
+
+          const form = submittingModalForm;
+
+          requestForms.set(jqXHR, form);
+
+          const currentCount = formRequests.get(form) || 0;
+          formRequests.set(form, currentCount + 1);
+
+          disableModalForm(form);
+        });
+
+        // Restore controls after all associated AJAX requests finish.
+        $(document).ajaxComplete(function(event, jqXHR) {
+          const form = requestForms.get(jqXHR);
+
+          if (!form) return;
+
+          requestForms.delete(jqXHR);
+
+          const remainingRequests = Math.max(
+            (formRequests.get(form) || 1) - 1,
+            0
+          );
+
+          formRequests.set(form, remainingRequests);
+
+          if (remainingRequests === 0) {
+            enableModalForm(form);
+            formRequests.delete(form);
+          }
+        });
+
+      })(jQuery);
+    </script>
+  <?php endif; ?>
 </head>

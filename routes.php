@@ -4,6 +4,10 @@ $router->get('/dashboard', '/user/dashboard.php')->only('auth');
 // $router->get('/dashboard-admin', '/admin/dashboard.php')->only('auth');
 $router->get('/dashboard-admin', '/admin/dashboard.php')->only('admin');
 
+// User Management (admin only) — edit first name, last name, username, password and active status
+$router->get('/user-management', '/admin/users/index.php')->only('admin');
+$router->post('/user-management/update', '/admin/users/update.php')->only('admin')->only('csrf');
+
 // Authenticated file server — used by all modules to serve uploaded files safely
 $router->get('/files/serve', '/files/serve.php')->only('auth');
 

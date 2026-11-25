@@ -217,6 +217,15 @@
               </a>
               <div class="dropdown-divider"></div>
             <?php endif ?> -->
+
+            <!-- User Management - visible to admins only -->
+            <?php if (!empty($_SESSION['user']['is_admin'])): ?>
+              <a class="dropdown-item" href="/user-management">
+                <i class="fas fa-users-cog mr-2"></i> User Management
+              </a>
+              <div class="dropdown-divider"></div>
+            <?php endif ?>
+
             <a class="dropdown-item" href="#" id="logoutBtn">
               <i class="fas fa-sign-out-alt mr-2"></i> Logout
             </a>

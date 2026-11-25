@@ -19,9 +19,9 @@ class Admin
     // If user is not logged in OR not an admin
     // if (!($_SESSION['user'] ?? false) || $_SESSION['user']['is_admin'] != 1) {
     if ($_SESSION['user']['is_admin'] != 1) {
-      abort($code = 403);
-      // header('location: /dashboard');
-      // exit();
+      // abort($code = 403);
+      header('location: /');
+      exit();
     }
   }
 }

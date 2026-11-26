@@ -2,6 +2,9 @@
   // Id of the currently logged-in admin (used to prevent self-deactivation)
   const currentUserId = <?php echo json_encode((int) ($_SESSION['user']['user_id'] ?? 0)); ?>;
 
+  // Snapshot of the form values when the edit modal was opened (used for change detection)
+  let originalFormValues = null;
+
   // ============================================
   // TOAST NOTIFICATION
   // ============================================
@@ -79,6 +82,42 @@
   }
 
   // ============================================
+  // CHANGE DETECTION
+  // ============================================
+
+  // Read the current values of the editable fields.
+  // Text fields are trimmed because the server trims them as well.
+  function getCurrentFormValues() {
+    return {
+      first_name: $('#editFirstName').val().trim(),
+      last_name: $('#editLastName').val().trim(),
+      username: $('#editUsername').val().trim(),
+      is_active: $('#editIsActive').val(),
+      password: $('#editPassword').val()
+    };
+  }
+
+  // Returns true if anything differs from the snapshot taken when the modal opened
+  function hasFormChanges() {
+    if (!originalFormValues) return false;
+
+    const current = getCurrentFormValues();
+
+    return (
+      current.first_name !== originalFormValues.first_name ||
+      current.last_name !== originalFormValues.last_name ||
+      current.username !== originalFormValues.username ||
+      current.is_active !== originalFormValues.is_active ||
+      current.password !== ''
+    );
+  }
+
+  // Enable the submit button only when there are changes
+  function updateSubmitButtonState() {
+    $('#updateUserBtn').prop('disabled', !hasFormChanges());
+  }
+
+  // ============================================
   // SEARCH (client-side — the users list is small)
   // ============================================
   function applyUserSearch() {
@@ -133,6 +172,10 @@
     $('#editIsActive').prop('disabled', isSelf);
     $('#selfStatusNote').toggle(isSelf);
 
+    // Take a snapshot of the starting values and disable the submit button until something changes
+    originalFormValues = getCurrentFormValues();
+    updateSubmitButtonState();
+
     $('#editUserModal').modal({
       backdrop: 'static',
       keyboard: false
@@ -160,6 +203,7 @@
   // Clear password field whenever the modal is hidden
   $('#editUserModal').on('hidden.bs.modal', function() {
     $('#editPassword').val('');
+    originalFormValues = null;
   });
 
   // Real-time validation clearing
@@ -169,11 +213,17 @@
     }
   });
 
+  // Re-check for changes on every edit (typing, dropdown change, paste, autofill)
+  $('#editUserForm .form-control').on('input change keyup', updateSubmitButtonState);
+
   // ============================================
   // SUBMIT
   // ============================================
   $('#editUserForm').on('submit', function(e) {
     e.preventDefault();
+
+    // Guard: nothing changed, nothing to save
+    if (!hasFormChanges()) return;
 
     // Client-side validation
     let isValid = true;
@@ -254,7 +304,6 @@
         }
 
         btn.removeClass('btn-loading');
-        btn.prop('disabled', false);
         btn.find('.btn-text').show();
         btn.find('.spinner-border').hide();
       },
@@ -268,11 +317,19 @@
 
         showToast('error', errorMsg);
         btn.removeClass('btn-loading');
-        btn.prop('disabled', false);
         btn.find('.btn-text').show();
         btn.find('.spinner-border').hide();
       }
     });
+  });
+
+  // The global "disable modal forms during AJAX" script in head.php re-enables every control
+  // (including the submit button) after the request completes. Re-apply the change-detection
+  // state right after it so the button is only enabled when there are actual changes
+  $(document).ajaxComplete(function(event, jqXHR, settings) {
+    if (settings.url === '/user-management/update') {
+      setTimeout(updateSubmitButtonState, 0);
+    }
   });
 
   // ============================================

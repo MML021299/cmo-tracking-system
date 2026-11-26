@@ -49,9 +49,9 @@ require base_path('views/user/dashboard/styles.php');
           <i class="fas fa-chart-line"></i>
         </div>
         <div class="dashboard-text">
-          <h4 class="processed-documents-heading">Processed Documents</h4>
+          <h4 class="processed-documents-heading">Documents Received/Processed</h4>
           <p class="processed-documents-description">
-            Document processing counts for each module.
+            Document count for each module.
             <?php if ($startDate !== '' || $endDate !== ''): ?>
               <span class="filter-active-badge">
                 <i class="fas fa-filter"></i>
@@ -168,7 +168,7 @@ require base_path('views/user/dashboard/styles.php');
                 </div>
                 <div class="module-caption">
                   <i class="fas fa-check-circle"></i>
-                  Processed documents
+                  Documents Received/Processed
                 </div>
               </div>
             </div>

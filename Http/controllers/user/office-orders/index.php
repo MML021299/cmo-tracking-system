@@ -126,6 +126,13 @@ if ($isAdmin && $showDeleted) {
   $whereConditions[] = "is_deleted = 0";
 }
 
+// Year filter - defaults to the current year, "all" disables it
+$year = selected_year();
+if ($year !== null) {
+  $whereConditions[] = "LEFT(TRIM(date_signed), 4) = :year";
+  $params['year'] = $year;
+}
+
 // Add search condition if search term exists
 if (!empty($search)) {
   $whereConditions[] = "(order_number LIKE :search

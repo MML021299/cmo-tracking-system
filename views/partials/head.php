@@ -72,6 +72,64 @@
     })();
   </script>
 
+  <!-- Global "Year Filter" dropdown (works on any module page that has #yearFilter) -->
+  <script>
+    (function($) {
+      // Range of years offered in the dropdown: current year down to MIN_YEAR
+      var MIN_YEAR = 2000;
+      var currentYear = new Date().getFullYear();
+
+      // Build the dropdown options and focus (select) the current year by default.
+      // The selected year comes from the URL (?year=YYYY or ?year=all) when present.
+      $(function() {
+        var $select = $('#yearFilter');
+        if (!$select.length) return;
+
+        var param = new URL(window.location.href).searchParams.get('year');
+        var selected = String(currentYear);
+
+        if (param === 'all') {
+          selected = '';
+        } else if (param && /^\d{4}$/.test(param)) {
+          selected = param;
+        }
+
+        // Make sure a year older than MIN_YEAR that came from the URL still appears in the list
+        var lowestYear = (selected !== '' && Number(selected) < MIN_YEAR) ? Number(selected) : MIN_YEAR;
+
+        $select.empty().append($('<option>').val('').text('All Years'));
+        for (var y = currentYear; y >= lowestYear; y--) {
+          $select.append($('<option>').val(String(y)).text(String(y)));
+        }
+
+        $select.val(selected);
+      });
+
+      // Reload the table (server-side, page 1) whenever the year changes.
+      // loadPage() is defined by each module's footer.php.
+      $(document).on('change', '#yearFilter', function() {
+        if (typeof window.loadPage !== 'function') return;
+
+        var search = ($('#globalSearchInput').val() || '').trim();
+        var showDeleted = $('#showDeletedToggle').is(':checked');
+
+        window.loadPage(1, search, showDeleted);
+      });
+
+      // Attach the selected year to every table page-load request made by loadPage()
+      // (GET requests carrying a `page` param). Export requests are left untouched.
+      $.ajaxPrefilter(function(options) {
+        if (!$('#yearFilter').length) return;
+        if ((options.type || 'GET').toUpperCase() !== 'GET') return;
+        if (!/[?&]page=/.test(options.url) || /export_data=/.test(options.url)) return;
+
+        var u = new URL(options.url, window.location.origin);
+        u.searchParams.set('year', $('#yearFilter').val() || 'all');
+        options.url = u.pathname + u.search;
+      });
+    })(jQuery);
+  </script>
+
   <!-- Disable modal forms during AJAX submission + show upload progress bar -->
   <?php if (($currentPage ?? '') !== 'incoming-communication'): ?>
     <!-- Upload progress bar styles -->

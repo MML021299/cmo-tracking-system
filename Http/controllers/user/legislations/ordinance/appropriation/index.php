@@ -72,6 +72,13 @@ if (!$isAjax && isset($_GET['page'])) {
 $whereConditions = ["is_deleted = 0"];
 $params = [];
 
+// Year filter - defaults to the current year, "all" disables it
+$year = selected_year();
+if ($year !== null) {
+  $whereConditions[] = "LEFT(TRIM(date_received), 4) = :year";
+  $params['year'] = $year;
+}
+
 // Add search condition if search term exists
 if (!empty($search)) {
   $whereConditions[] = "(order_number LIKE :search

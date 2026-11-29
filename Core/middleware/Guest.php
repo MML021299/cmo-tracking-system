@@ -11,7 +11,7 @@ class Guest
                 header('location: /dashboard');
                 exit();
             } else {
-                header('location: /dashboard-admin');
+                header('location: /dashboard');
                 exit();
             }
         }

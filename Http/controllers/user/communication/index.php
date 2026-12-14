@@ -42,13 +42,17 @@ if (isset($_GET['export_data']) && $_GET['export_data'] == '1') {
     }
 
     if (!empty($dateFrom)) {
-        $exportWhere[] = "DATE(date_created) >= :date_from";
-        $exportParams['date_from'] = $dateFrom;
+        $exportWhere[] = "date_created >= :date_from";
+        $exportParams['date_from'] = $dateFrom . ' 00:00:00';
     }
 
     if (!empty($dateTo)) {
-        $exportWhere[] = "DATE(date_created) <= :date_to";
-        $exportParams['date_to'] = $dateTo;
+        $dateToExclusive = (new DateTimeImmutable($dateTo))
+            ->modify('+1 day')
+            ->format('Y-m-d 00:00:00');
+
+        $exportWhere[] = "date_created < :date_to";
+        $exportParams['date_to'] = $dateToExclusive;
     }
 
     $exportWhereClause = !empty($exportWhere) ? 'WHERE ' . implode(' AND ', $exportWhere) : '';

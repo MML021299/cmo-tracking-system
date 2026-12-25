@@ -1,7 +1,0 @@
--- Add file_copy column to communication table
-ALTER TABLE `communication` 
-ADD COLUMN `file_copy` TINYINT(1) NOT NULL DEFAULT 0 
-AFTER `particular`;
-
--- Update existing records to have default value (0 = No)
-UPDATE `communication` SET `file_copy` = 0 WHERE `file_copy` IS NULL;

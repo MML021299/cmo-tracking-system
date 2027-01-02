@@ -82,23 +82,19 @@ function file_url($area, $file, $mode = 'inline') {
 /**
  * Resolve the year selected in the "Year Filter" dropdown.
  *
- * - No `year` param (first page load) -> the current year (Asia/Manila)
+ * - No `year` param (first page load) -> null (All Years)
  * - `year=all`                        -> null (no year filtering)
  * - `year=YYYY`                       -> that year
- * - Anything invalid                  -> falls back to the current year
+ * - Anything invalid                  -> null (All Years)
  *
  * @return string|null  A 4-digit year, or null when "All Years" is selected
  */
 function selected_year() {
     $year = $_GET['year'] ?? null;
 
-    if ($year === 'all') {
-        return null;
-    }
-
     if ($year !== null && preg_match('/^\d{4}$/', $year)) {
         return $year;
     }
 
-    return (new DateTime('now', new DateTimeZone('Asia/Manila')))->format('Y');
+    return null;
 }

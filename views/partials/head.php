@@ -79,18 +79,16 @@
       var MIN_YEAR = 2000;
       var currentYear = new Date().getFullYear();
 
-      // Build the dropdown options and focus (select) the current year by default.
-      // The selected year comes from the URL (?year=YYYY or ?year=all) when present.
+      // Build the dropdown options. "All Years" is selected by default.
+      // A specific year is selected only when the URL carries ?year=YYYY.
       $(function() {
         var $select = $('#yearFilter');
         if (!$select.length) return;
 
         var param = new URL(window.location.href).searchParams.get('year');
-        var selected = String(currentYear);
+        var selected = '';
 
-        if (param === 'all') {
-          selected = '';
-        } else if (param && /^\d{4}$/.test(param)) {
+        if (param && /^\d{4}$/.test(param)) {
           selected = param;
         }
 
